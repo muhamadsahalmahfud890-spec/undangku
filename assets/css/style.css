@@ -1016,3 +1016,140 @@ main {
         grid-template-columns: 1fr;
     }
 }
+
+/* Editor & Live Preview */
+.editor-shell {
+    padding: 1.5rem 0 3.5rem;
+}
+
+.editor-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.editor-topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.editor-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.editor-form-pane,
+.stack-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.editor-card {
+    margin-bottom: 0;
+}
+
+.sub-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+}
+
+.feature-disabled {
+    opacity: 0.65;
+}
+
+.editor-preview-pane {
+    position: sticky;
+    top: 86px;
+}
+
+.preview-viewport {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+    margin: 0 auto;
+    transition: max-width 0.25s ease;
+}
+
+.preview-desktop {
+    width: 100%;
+}
+
+.preview-mobile {
+    max-width: 375px;
+    border-width: 6px;
+    border-color: #292524;
+    border-radius: 22px;
+}
+
+.lp-cover {
+    padding: 2rem 1.25rem;
+    text-align: center;
+    background: linear-gradient(180deg, #f3efe8 0%, #faf8f5 100%);
+    border-bottom: 1px solid var(--border);
+}
+
+.lp-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.lp-cover h3 {
+    font-family: Georgia, serif;
+    font-weight: 500;
+    margin: 0.4rem 0;
+}
+
+.lp-couple {
+    font-family: Georgia, serif;
+    font-size: 1.45rem;
+    color: var(--text);
+}
+
+.lp-muted {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin: 0.35rem 0;
+}
+
+.lp-quote {
+    font-style: italic;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin: 0.75rem 0 0;
+}
+
+.lp-section {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.lp-section h4 {
+    font-family: Georgia, serif;
+    font-weight: 500;
+    margin: 0 0 0.6rem;
+}
+
+@media (max-width: 960px) {
+    .editor-split {
+        grid-template-columns: 1fr;
+    }
+
+    .editor-preview-pane {
+        position: static;
+    }
+}

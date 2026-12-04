@@ -2,7 +2,7 @@
 
 ## Status Proyek Terkini
 
-- **Tahap Terakhir yang Berhasil**: Tahap 4 — Katalog, Template, dan Paket (`Selesai`)
+- **Tahap Terakhir yang Berhasil**: Tahap 5 — Editor Undangan dan Live Preview (`Selesai`)
 - **Tanggal Pembaruan**: 2026-12-04
 - **Lingkungan Terverifikasi**: Windows, XAMPP (PHP 8.2.12, Apache 2.4, MariaDB/MySQL 10.4.32), Git 2.49.0
 
@@ -20,41 +20,41 @@
 - Migrasi `006`, CSRF, progressive rate limiting, Gmail SMTP & Google Sign-In adapter (+ mode simulasi jelas), 2FA OTP, auth pelanggan & admin setara, dashboard pelanggan & admin, serta audit log (commit `249b44a`).
 
 ### Tahap 4 — Katalog, Template, dan Paket (`Selesai`)
-1. **Skema & Model Katalog (`007_add_template_price_and_previews.sql`)**
-   - Menambahkan kolom `templates.base_price` dan tabel `template_previews` (total **37 tabel** pada skema).
-   - Membuat [`Models\TemplatePreview`](models/TemplatePreview.php), memperluas [`Models\Template`](models/Template.php) (`searchCatalog`, `findActiveBySlug`, `syncTags`), [`Models\TemplateCategory`](models/TemplateCategory.php) (urutan abjad), dan [`Models\Package`](models/Package.php) (`findAllActiveWithFeatures`).
-2. **Frontend Katalog, Demo, Paket, & Favorit (`HomeController`, `CatalogController`)**
-   - Homepage modern minimalis ([`views/home/index.php`](views/home/index.php)) dengan kategori abjad, template terbaru, dan daftar paket.
-   - Katalog template (`/templates`) dengan pencarian nama (`?q=`), filter kategori abjad (`?category=`), serta pengurutan terbaru (`newest`), harga termurah ke termahal (`price_asc`), dan termahal ke termurah (`price_desc`).
-   - Tag ditampilkan hanya sebagai label (bukan filter); tanpa featured manual; tanpa fitur perbandingan template.
-   - Halaman detail template (`/templates/{slug}`) menampilkan galeri preview, tag label, serta status ketersediaan (template nonaktif tidak dapat dipesan).
-   - Demo undangan interaktif read-only (`/templates/{slug}/demo`) menggunakan data contoh tanpa izin ubah data.
-   - Halaman pemilihan paket (`/packages`) menampilkan harga, durasi aktif, batas kuota foto/undangan, dan daftar fasilitas paket.
-   - Toggle favorit template (`POST /favorites/{id}/toggle`) bagi pengguna yang login, tersinkron dengan `/dashboard/favorites`.
-3. **Panel Admin CRUD (`AdminTemplateController`, `AdminTaxonomyController`, `AdminPackageMusicController`)**
-   - CRUD template, pengaturan status (`active`, `draft`, `archived`), dan pengelolaan gambar preview (upload aman JPG/PNG/WEBP atau URL) di `/admin/templates`.
-   - CRUD kategori (urut abjad) dan tag label di `/admin/categories-tags`.
-   - CRUD paket, harga, durasi aktif, serta pengelolaan fasilitas paket di `/admin/packages`.
-   - CRUD & toggle status katalog musik di `/admin/music`.
-   - Seluruh aksi admin tercatat di `audit_logs`.
+- Migrasi `007`, homepage, katalog template (cari nama, filter kategori abjad, urut terbaru/harga), detail template, demo interaktif read-only, pemilihan paket, favorit, serta panel admin CRUD template/preview/kategori/tag/paket/musik (commit `476f839`).
+
+### Tahap 5 — Editor Undangan dan Live Preview (`Selesai`)
+1. **Skema & Model Editor (`008_add_editor_fields.sql`)**
+   - Menambahkan `invitations.package_id` (FK -> `packages`), `invitations.contact_info_json`, `invitations.translations_json`, serta `invitation_photos.file_size_bytes`.
+   - Memperbarui [`Models\Invitation`](models/Invitation.php) dan [`Models\InvitationPhoto`](models/InvitationPhoto.php).
+2. **Layanan Editor & Terjemahan Server-Side**
+   - [`Services\InvitationEditorService`](services/InvitationEditorService.php): resolusi fasilitas paket (kapasitas foto, musik, cerita cinta, multi-sesi, maps) serta validasi ketat upload foto (maks. 5 foto, maks. 2 MB/foto, total maks. 10 MB, format JPG/JPEG/PNG/WebP melalui ekstensi + `finfo` + `getimagesize()`).
+   - [`Services\TranslationService`](services/TranslationService.php): integrasi Google Cloud Translation API (ID → EN) di server + Mode Simulasi berlabel `[SIMULASI EN]` jika API key belum dikonfigurasi, tetap menyimpan konten asli Bahasa Indonesia dan memperbarui terjemahan saat hash sumber berubah.
+3. **Controller, UI Split-Screen, & JS Auto Save (`InvitationEditorController`, `views/editor/edit.php`, `assets/js/editor.js`)**
+   - Layout split-screen responsif: Form pengisian di sebelah kiri dan Live Preview di sebelah kanan dengan switcher Desktop / Mobile.
+   - Pengisian nama pasangan & orang tua, kutipan pembuka, informasi kontak, cerita pasangan, multiple event sessions (tanggal, waktu, zona waktu, lokasi, alamat, link Google Maps), pemilihan & preview musik (Play/Pause), serta upload/preview/ganti/hapus/atur urutan foto.
+   - Auto Save debounced (`POST /editor/{id}/autosave`) dengan indikator status penyimpanan (`Tersimpan`, `Menyimpan...`, `Gagal menyimpan`).
+   - Penggantian paket sebelum checkout (`POST /editor/{id}/package`): fasilitas yang tidak tersedia otomatis dinonaktifkan, sementara data fasilitas lama tetap tersimpan aman di database.
+   - Tanpa Undo/Redo, Version History, Reset Undangan, duplikasi konten, unduh PDF, maupun unduh foto ZIP.
+4. **Dokumentasi Modul Editor**
+   - Membuat [`docs/EDITOR_MODULE.md`](docs/EDITOR_MODULE.md).
 
 ---
 
 ## Fitur yang Belum Selesai (Tahap Berikutnya)
 
 - Alur pemesanan (checkout), snapshot pesanan, penerapan voucher, dan unggah bukti pembayaran (adapter Google Cloud Storage).
-- Verifikasi pembayaran oleh admin, notifikasi Gmail SMTP transaksi, dan aktivasi undangan otomatis.
-- Builder undangan digital pelanggan, halaman undangan publik (`/{slug}`), RSVP, buku tamu, dan amplop digital.
-- Integrasi Google reCAPTCHA, Google Cloud Translation API, blog publik, manajemen konten website, dan live chat CS.
+- Verifikasi pembayaran oleh admin, notifikasi email Gmail SMTP transaksi, dan publikasi/aktivasi undangan (`/{slug}`).
+- RSVP, buku tamu, dan amplop digital pada halaman undangan publik.
+- Integrasi Google reCAPTCHA, blog publik, manajemen konten website, dan live chat CS.
 
 ---
 
 ## Error dan Solusi Selama Pengembangan
 
-- Tidak ada error blocker pada Tahap 4; seluruh 30 asersi E2E dan impor `schema.sql` (`37` tabel) lulus pada eksekusi pertama.
+- Tidak ada error blocker pada implementasi Tahap 5; seluruh 18 asersi E2E (draft, Auto Save, multi-sesi, terjemahan ID→EN, ganti paket + preservasi data, serta validasi & perlindungan upload foto) lulus.
 
 ---
 
 ## Langkah Berikutnya
 
-- Menunggu instruksi untuk **Tahap 5** sesuai PRD (alur pemesanan, voucher, unggah bukti pembayaran GCS, dan verifikasi pembayaran admin).
+- Menunggu instruksi untuk **Tahap 6** sesuai PRD (alur checkout pemesanan, voucher, unggah bukti pembayaran GCS, dan verifikasi pembayaran admin).

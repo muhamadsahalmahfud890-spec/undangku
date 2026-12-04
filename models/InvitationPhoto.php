@@ -14,6 +14,7 @@ final class InvitationPhoto extends BaseModel
         'invitation_id',
         'photo_type',
         'file_path',
+        'file_size_bytes',
         'caption',
         'sort_order',
     ];

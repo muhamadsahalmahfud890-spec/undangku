@@ -13,6 +13,7 @@ use Controllers\CustomerDashboardController;
 use Controllers\ErrorController;
 use Controllers\GoogleAuthController;
 use Controllers\HomeController;
+use Controllers\InvitationEditorController;
 use Core\Router;
 use Middleware\AdminAuthMiddleware;
 use Middleware\AdminGuestMiddleware;
@@ -72,6 +73,17 @@ return static function (Router $router): void {
     $router->get('/dashboard/profile', [CustomerDashboardController::class, 'profile'], $customerGuard);
     $router->post('/dashboard/profile', [CustomerDashboardController::class, 'updateProfile'], array_merge($customerGuard, [CsrfMiddleware::class]));
     $router->post('/dashboard/profile/password', [CustomerDashboardController::class, 'updatePassword'], array_merge($customerGuard, [CsrfMiddleware::class]));
+
+    // Editor Undangan & Live Preview (Pelanggan Terverifikasi)
+    $router->post('/editor/create', [InvitationEditorController::class, 'createFromTemplate'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->get('/editor/{id}', [InvitationEditorController::class, 'edit'], $customerGuard);
+    $router->post('/editor/{id}/save', [InvitationEditorController::class, 'saveDraft'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->post('/editor/{id}/autosave', [InvitationEditorController::class, 'autosave'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->post('/editor/{id}/package', [InvitationEditorController::class, 'changePackage'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->post('/editor/{id}/photos', [InvitationEditorController::class, 'uploadPhoto'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->post('/editor/{id}/photos/reorder', [InvitationEditorController::class, 'reorderPhotos'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->post('/editor/{id}/photos/{photoId}/replace', [InvitationEditorController::class, 'replacePhoto'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->post('/editor/{id}/photos/{photoId}/delete', [InvitationEditorController::class, 'deletePhoto'], array_merge($customerGuard, [CsrfMiddleware::class]));
 
     // Autentikasi Admin
     $router->get('/admin/login', [AdminAuthController::class, 'showLogin'], [AdminGuestMiddleware::class]);

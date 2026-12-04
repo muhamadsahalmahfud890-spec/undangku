@@ -63,6 +63,15 @@ $catName = current_lang() === 'en' ? $template['category_name_en'] : $template['
                         <a href="<?= e(url('/templates/' . $template['slug'] . '/demo')) ?>" class="btn btn-primary" target="_blank" rel="noopener">
                             <?= current_lang() === 'en' ? 'Open Interactive Demo' : 'Lihat Demo Interaktif' ?>
                         </a>
+                        <?php if (is_customer_logged_in()): ?>
+                            <form method="post" action="<?= e(url('/editor/create')) ?>" class="inline-form">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="template_id" value="<?= (int) $template['id'] ?>">
+                                <button type="submit" class="btn btn-outline">
+                                    <?= current_lang() === 'en' ? 'Create Invitation Draft' : 'Buat Undangan (Editor)' ?>
+                                </button>
+                            </form>
+                        <?php endif; ?>
                         <a href="<?= e(url('/packages?template=' . urlencode((string) $template['slug']))) ?>" class="btn btn-outline">
                             <?= current_lang() === 'en' ? 'Choose Package' : 'Pilih Paket' ?>
                         </a>

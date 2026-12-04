@@ -13,6 +13,7 @@ final class Invitation extends BaseModel
 
     protected array $fillable = [
         'order_id',
+        'package_id',
         'user_id',
         'template_id',
         'music_id',
@@ -26,6 +27,8 @@ final class Invitation extends BaseModel
         'bride_mother',
         'opening_quote',
         'love_story_json',
+        'contact_info_json',
+        'translations_json',
         'default_lang',
         'cover_image_url',
         'custom_settings_json',

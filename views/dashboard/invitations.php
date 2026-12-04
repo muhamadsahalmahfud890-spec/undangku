@@ -21,6 +21,7 @@
                                     <th>Tema</th>
                                     <th>RSVP</th>
                                     <th>Status</th>
+                                    <th>Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -32,6 +33,7 @@
                                         <td><?= e($inv['template_name_id']) ?></td>
                                         <td><?= (int) ($inv['rsvp_count'] ?? 0) ?></td>
                                         <td><span class="badge-status <?= $inv['status'] === 'published' ? 'badge-active' : '' ?>"><?= e($inv['status']) ?></span></td>
+                                        <td><a href="<?= e(url('/editor/' . (int) $inv['id'])) ?>" class="btn btn-outline btn-sm">Buka Editor</a></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
