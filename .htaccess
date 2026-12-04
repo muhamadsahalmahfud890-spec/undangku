@@ -1,0 +1,37 @@
+Options -Indexes
+
+# Lindungi file tersembunyi (.env, .git, .htaccess, dll)
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Lindungi file dokumentasi atau konfigurasi sensitif di root
+<FilesMatch "(?i)(composer\.(json|lock)|package(-lock)?\.json|\.sql|\.md)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Blokir akses HTTP langsung ke folder internal
+    RewriteRule ^(config|core|controllers|models|views|routes|database|storage|logs)(/|$) - [F,L,NC]
+
+    # Izinkan akses langsung ke file statis yang ada di assets/ dan uploads/
+    RewriteRule ^(assets|uploads)/(.*)$ $1/$2 [L]
+
+    # Lewatkan request yang sudah mengarah ke public/
+    RewriteCond %{REQUEST_URI} /public/ [NC]
+    RewriteRule ^ - [L]
+
+    # Arahkan root URL ke public/index.php
+    RewriteRule ^$ public/index.php [L]
+
+    # Arahkan seluruh request lain ke folder public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

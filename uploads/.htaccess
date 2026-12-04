@@ -1,0 +1,6 @@
+Options -Indexes -ExecCGI
+
+# Tolak eksekusi skrip di dalam direktori uploads
+<FilesMatch "\.(php|php\d|phtml|phar|pl|py|cgi|sh|exe|bat|cmd)$">
+    Require all denied
+</FilesMatch>
