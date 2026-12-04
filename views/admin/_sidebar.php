@@ -13,6 +13,18 @@ $activeMenu = $activeMenu ?? 'dashboard';
         <a href="<?= e(url('/admin/dashboard')) ?>" class="<?= $activeMenu === 'dashboard' ? 'active' : '' ?>">
             Dashboard Admin
         </a>
+        <a href="<?= e(url('/admin/templates')) ?>" class="<?= $activeMenu === 'templates' ? 'active' : '' ?>">
+            Kelola Template
+        </a>
+        <a href="<?= e(url('/admin/categories-tags')) ?>" class="<?= $activeMenu === 'taxonomy' ? 'active' : '' ?>">
+            Kategori &amp; Tag
+        </a>
+        <a href="<?= e(url('/admin/packages')) ?>" class="<?= $activeMenu === 'packages' ? 'active' : '' ?>">
+            Kelola Paket
+        </a>
+        <a href="<?= e(url('/admin/music')) ?>" class="<?= $activeMenu === 'music' ? 'active' : '' ?>">
+            Katalog Musik
+        </a>
         <a href="<?= e(url('/admin/admins')) ?>" class="<?= $activeMenu === 'admins' ? 'active' : '' ?>">
             Kelola Akun Admin
         </a>

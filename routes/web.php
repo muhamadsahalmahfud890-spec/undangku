@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 use Controllers\AdminAuthController;
 use Controllers\AdminDashboardController;
+use Controllers\AdminPackageMusicController;
+use Controllers\AdminTaxonomyController;
+use Controllers\AdminTemplateController;
 use Controllers\AuthController;
+use Controllers\CatalogController;
 use Controllers\CustomerDashboardController;
 use Controllers\ErrorController;
 use Controllers\GoogleAuthController;
@@ -22,10 +26,17 @@ use Middleware\GuestMiddleware;
  * Definisi route aplikasi.
  */
 return static function (Router $router): void {
-    // Halaman publik & utilitas Tahap 1
+    // Halaman publik & utilitas
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/health', [HomeController::class, 'health']);
     $router->get('/lang/{code}', [HomeController::class, 'switchLanguage']);
+
+    // Katalog Template, Detail, Demo Interaktif, Paket, & Favorit
+    $router->get('/templates', [CatalogController::class, 'index']);
+    $router->get('/templates/{slug}', [CatalogController::class, 'show']);
+    $router->get('/templates/{slug}/demo', [CatalogController::class, 'demo']);
+    $router->get('/packages', [CatalogController::class, 'packages']);
+    $router->post('/favorites/{id}/toggle', [CatalogController::class, 'toggleFavorite'], [AuthMiddleware::class, AuthorizeCustomerMiddleware::class, CsrfMiddleware::class]);
 
     // Autentikasi Pelanggan
     $router->get('/register', [AuthController::class, 'showRegister'], [GuestMiddleware::class]);
@@ -79,6 +90,38 @@ return static function (Router $router): void {
     $router->get('/admin/customers', [AdminDashboardController::class, 'customers'], $adminGuard);
     $router->post('/admin/customers/{id}/toggle-status', [AdminDashboardController::class, 'toggleCustomerStatus'], array_merge($adminGuard, [CsrfMiddleware::class]));
     $router->get('/admin/audit-logs', [AdminDashboardController::class, 'auditLogs'], $adminGuard);
+
+    // Admin CRUD Template & Preview
+    $router->get('/admin/templates', [AdminTemplateController::class, 'index'], $adminGuard);
+    $router->get('/admin/templates/create', [AdminTemplateController::class, 'create'], $adminGuard);
+    $router->post('/admin/templates', [AdminTemplateController::class, 'store'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->get('/admin/templates/{id}/edit', [AdminTemplateController::class, 'edit'], $adminGuard);
+    $router->post('/admin/templates/{id}/update', [AdminTemplateController::class, 'update'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/templates/{id}/status', [AdminTemplateController::class, 'updateStatus'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/templates/{id}/delete', [AdminTemplateController::class, 'destroy'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/templates/{id}/previews', [AdminTemplateController::class, 'addPreview'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/templates/{id}/previews/{previewId}/delete', [AdminTemplateController::class, 'deletePreview'], array_merge($adminGuard, [CsrfMiddleware::class]));
+
+    // Admin CRUD Kategori & Tag
+    $router->get('/admin/categories-tags', [AdminTaxonomyController::class, 'index'], $adminGuard);
+    $router->post('/admin/categories', [AdminTaxonomyController::class, 'storeCategory'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/categories/{id}/update', [AdminTaxonomyController::class, 'updateCategory'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/categories/{id}/delete', [AdminTaxonomyController::class, 'deleteCategory'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/tags', [AdminTaxonomyController::class, 'storeTag'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/tags/{id}/delete', [AdminTaxonomyController::class, 'deleteTag'], array_merge($adminGuard, [CsrfMiddleware::class]));
+
+    // Admin CRUD Paket, Fasilitas, & Katalog Musik
+    $router->get('/admin/packages', [AdminPackageMusicController::class, 'packages'], $adminGuard);
+    $router->post('/admin/packages', [AdminPackageMusicController::class, 'storePackage'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->get('/admin/packages/{id}/edit', [AdminPackageMusicController::class, 'editPackage'], $adminGuard);
+    $router->post('/admin/packages/{id}/update', [AdminPackageMusicController::class, 'updatePackage'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/packages/{id}/delete', [AdminPackageMusicController::class, 'deletePackage'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/packages/{id}/features', [AdminPackageMusicController::class, 'storeFeature'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/packages/{id}/features/{featureId}/delete', [AdminPackageMusicController::class, 'deleteFeature'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->get('/admin/music', [AdminPackageMusicController::class, 'music'], $adminGuard);
+    $router->post('/admin/music', [AdminPackageMusicController::class, 'storeMusic'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/music/{id}/toggle', [AdminPackageMusicController::class, 'toggleMusic'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/music/{id}/delete', [AdminPackageMusicController::class, 'deleteMusic'], array_merge($adminGuard, [CsrfMiddleware::class]));
 
     $router->setNotFoundHandler([ErrorController::class, 'notFound']);
 };

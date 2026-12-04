@@ -149,21 +149,57 @@ final class DummyDataSeeder
         $templateId = $this->findIdByColumn($pdo, 'templates', 'slug', $tplSlug);
         if ($templateId === null) {
             $pdo->prepare(
-                'INSERT INTO templates (category_id, code, name_id, name_en, slug, description_id, description_en, view_path, config_schema_json, is_featured, status)
-                 VALUES (:category_id, :code, :name_id, :name_en, :slug, :desc_id, :desc_en, :view_path, :schema, 1, :status)'
+                'INSERT INTO templates (category_id, code, name_id, name_en, slug, base_price, description_id, description_en, view_path, config_schema_json, is_featured, status)
+                 VALUES (:category_id, :code, :name_id, :name_en, :slug, 0.00, :desc_id, :desc_en, :view_path, :schema, 0, :status)'
             )->execute([
                 'category_id' => $categoryId,
                 'code' => 'TPL-DUMMY-01',
                 'name_id' => 'Ivory Elegance (Dummy)',
                 'name_en' => 'Ivory Elegance (Dummy)',
                 'slug' => $tplSlug,
-                'desc_id' => 'Template undangan dummy untuk pengujian.',
-                'desc_en' => 'Dummy invitation template for testing.',
+                'desc_id' => 'Template undangan website bergaya ivory minimalis untuk pengujian.',
+                'desc_en' => 'Minimalist ivory website invitation template for testing.',
                 'view_path' => 'invitations/themes/dummy-ivory',
                 'schema' => json_encode(['palette' => 'ivory', 'dummy' => true], JSON_UNESCAPED_UNICODE),
                 'status' => 'active',
             ]);
             $templateId = (int) $pdo->lastInsertId();
+        }
+
+        // Kategori & template dummy kedua untuk pengujian filter kategori & pengurutan harga
+        $catSlug2 = 'adat-nusantara-dummy';
+        $categoryId2 = $this->findIdByColumn($pdo, 'template_categories', 'slug', $catSlug2);
+        if ($categoryId2 === null) {
+            $pdo->prepare(
+                'INSERT INTO template_categories (name_id, name_en, slug, description_id, description_en, sort_order, is_active)
+                 VALUES (:name_id, :name_en, :slug, :desc_id, :desc_en, 2, 1)'
+            )->execute([
+                'name_id' => 'Adat Nusantara (Dummy)',
+                'name_en' => 'Traditional Heritage (Dummy)',
+                'slug' => $catSlug2,
+                'desc_id' => 'Kategori tema adat uji coba.',
+                'desc_en' => 'Dummy traditional heritage category.',
+            ]);
+            $categoryId2 = (int) $pdo->lastInsertId();
+        }
+
+        $tplSlug2 = 'botanical-classic-dummy';
+        if ($this->findIdByColumn($pdo, 'templates', 'slug', $tplSlug2) === null) {
+            $pdo->prepare(
+                'INSERT INTO templates (category_id, code, name_id, name_en, slug, base_price, description_id, description_en, view_path, config_schema_json, is_featured, status)
+                 VALUES (:category_id, :code, :name_id, :name_en, :slug, 50000.00, :desc_id, :desc_en, :view_path, :schema, 0, :status)'
+            )->execute([
+                'category_id' => $categoryId2,
+                'code' => 'TPL-DUMMY-02',
+                'name_id' => 'Botanical Classic (Dummy)',
+                'name_en' => 'Botanical Classic (Dummy)',
+                'slug' => $tplSlug2,
+                'desc_id' => 'Template undangan website klasik botani untuk pengujian pengurutan harga.',
+                'desc_en' => 'Classic botanical website invitation template for price sorting tests.',
+                'view_path' => 'invitations/themes/dummy-botanical',
+                'schema' => json_encode(['palette' => 'sage', 'dummy' => true], JSON_UNESCAPED_UNICODE),
+                'status' => 'active',
+            ]);
         }
 
         $tagSlug = 'elegan-dummy';

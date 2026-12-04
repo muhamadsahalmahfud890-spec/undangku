@@ -42,4 +42,20 @@ final class Package extends BaseModel
 
         return $package;
     }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function findAllActiveWithFeatures(): array
+    {
+        $packages = $this->findAll(['status' => 'active'], 'sort_order ASC', 50);
+        $featureModel = new PackageFeature();
+
+        foreach ($packages as &$pkg) {
+            $pkg['features'] = $featureModel->findAll(['package_id' => (int) $pkg['id']], 'sort_order ASC');
+        }
+        unset($pkg);
+
+        return $packages;
+    }
 }

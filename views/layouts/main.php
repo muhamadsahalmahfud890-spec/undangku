@@ -35,12 +35,12 @@ unset($_SESSION['_dev_mail_preview']);
             <div id="navWrap" class="nav-wrap">
                 <nav class="nav-links" aria-label="Navigasi utama">
                     <a href="<?= e(url('/')) ?>"><?= e(t('nav.home')) ?></a>
+                    <a href="<?= e(url('/templates')) ?>"><?= current_lang() === 'en' ? 'Templates' : 'Katalog Template' ?></a>
+                    <a href="<?= e(url('/packages')) ?>"><?= current_lang() === 'en' ? 'Packages' : 'Paket' ?></a>
                     <?php if (is_admin_logged_in()): ?>
                         <a href="<?= e(url('/admin/dashboard')) ?>"><?= current_lang() === 'en' ? 'Admin Panel' : 'Panel Admin' ?></a>
                     <?php elseif (is_customer_logged_in()): ?>
                         <a href="<?= e(url('/dashboard')) ?>">Dashboard</a>
-                        <a href="<?= e(url('/dashboard/orders')) ?>"><?= current_lang() === 'en' ? 'Orders' : 'Pesanan' ?></a>
-                        <a href="<?= e(url('/dashboard/invitations')) ?>"><?= current_lang() === 'en' ? 'Invitations' : 'Undangan' ?></a>
                     <?php else: ?>
                         <a href="<?= e(url('/login')) ?>"><?= current_lang() === 'en' ? 'Login' : 'Masuk' ?></a>
                         <a href="<?= e(url('/register')) ?>"><?= current_lang() === 'en' ? 'Register' : 'Daftar' ?></a>

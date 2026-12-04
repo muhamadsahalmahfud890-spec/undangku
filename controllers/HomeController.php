@@ -7,23 +7,31 @@ namespace Controllers;
 use Core\Database;
 use Core\Translator;
 use Core\View;
+use Models\Package;
+use Models\Template;
+use Models\TemplateCategory;
 
 /**
- * Controller halaman utama sementara dan pengecekan kesehatan sistem.
+ * Controller halaman utama, pengecekan kesehatan sistem, dan pengalih bahasa.
  */
 final class HomeController
 {
     public function index(): void
     {
-        $dbStatus = Database::checkConnection();
+        $templateModel = new Template();
+        $categoryModel = new TemplateCategory();
+        $packageModel = new Package();
+
+        $templates = $templateModel->searchCatalog('', '', 'newest', 6);
+        $categories = $categoryModel->findAllActiveAlphabetical(current_lang());
+        $packages = $packageModel->findAllActiveWithFeatures();
 
         View::render('home/index', [
             'pageTitle' => (string) t('meta.title'),
             'pageDescription' => (string) t('meta.description'),
-            'dbConnected' => $dbStatus['connected'],
-            'phpVersion' => PHP_VERSION,
-            'appEnv' => (string) config('app.env', 'local'),
-            'activeLang' => current_lang(),
+            'templates' => $templates,
+            'categories' => $categories,
+            'packages' => $packages,
         ]);
     }
 
