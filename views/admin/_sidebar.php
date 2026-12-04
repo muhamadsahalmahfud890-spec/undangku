@@ -25,6 +25,9 @@ $activeMenu = $activeMenu ?? 'dashboard';
         <a href="<?= e(url('/admin/vouchers')) ?>" class="<?= $activeMenu === 'vouchers' ? 'active' : '' ?>">
             Kelola Voucher
         </a>
+        <a href="<?= e(url('/admin/invitations/deleted')) ?>" class="<?= $activeMenu === 'deleted_inv' ? 'active' : '' ?>">
+            Retensi Undangan (30H)
+        </a>
         <a href="<?= e(url('/admin/templates')) ?>" class="<?= $activeMenu === 'templates' ? 'active' : '' ?>">
             Kelola Template
         </a>

@@ -35,7 +35,11 @@ final class Invitation extends BaseModel
         'status',
         'published_at',
         'expires_at',
+        'rsvp_deadline',
+        'rsvp_max_guests',
         'view_count',
+        'deleted_at',
+        'purge_after',
     ];
 
     /** @return array<string, mixed>|null */

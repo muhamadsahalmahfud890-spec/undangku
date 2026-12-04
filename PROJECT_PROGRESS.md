@@ -2,7 +2,7 @@
 
 ## Status Proyek Terkini
 
-- **Tahap Terakhir yang Berhasil**: Tahap 6 — Checkout dan Pembayaran (`Selesai`)
+- **Tahap Terakhir yang Berhasil**: Tahap 7 — Undangan Publik dan Fitur Tamu (`Selesai`)
 - **Tanggal Pembaruan**: 2026-12-04
 - **Lingkungan Terverifikasi**: Windows, XAMPP (PHP 8.2.12, Apache 2.4, MariaDB/MySQL 10.4.32), Git 2.49.0
 
@@ -26,34 +26,41 @@
 - Migrasi `008`, layout split-screen form & Live Preview (Desktop/Mobile), Auto Save debounced, multiple event sessions, validasi & upload foto (maks 5 foto, 2 MB/foto, total 10 MB), musik Play/Pause, ganti paket sebelum checkout + preservasi data lama, serta Google Cloud Translation API ID→EN server-side (+ mode simulasi) (commit `5b094a2`).
 
 ### Tahap 6 — Checkout dan Pembayaran (`Selesai`)
-1. **Skema & Model Saluran Pembayaran (`009_create_payment_channels.sql`)**
-   - Menambahkan tabel `payment_channels` (`bank_transfer` & `qris`) beserta [`Models\PaymentChannel`](models/PaymentChannel.php) (total **38 tabel** pada skema).
-2. **Layanan Checkout, Voucher, Storage Privat, & Verifikasi Pembayaran**
-   - [`Services\VoucherService`](services/VoucherService.php): validasi voucher (diskon nominal tetap & persentase, batas penggunaan, masa berlaku, minimal transaksi, 1 voucher per pesanan).
-   - [`Services\CheckoutService`](services/CheckoutService.php): perhitungan total IDR, pembuatan pesanan dengan batas waktu **1x24 jam**, snapshot harga & fasilitas pada `order_items`, dan transaksi awal `payment_transactions` (tanpa notifikasi ke admin saat pesanan masuk).
-   - [`Services\StorageService`](services/StorageService.php): validasi bukti pembayaran (maks. 2 MB, JPG/JPEG/PNG/WebP via ekstensi + `finfo` + `getimagesize()`), penyimpanan privat di **Google Cloud Storage** atau **Adapter Lokal Development** (`storage/private/payment_proofs/`, berlabel belum production-ready).
-   - [`Services\PaymentVerificationService`](services/PaymentVerificationService.php): auto-expire pesanan melewati 1x24 jam (`expired` permanen tidak dapat diaktifkan kembali), persetujuan pembayaran yang memicu publikasi undangan (`status = 'published'`), penolakan pembayaran dengan alasan, serta pengiriman email & notifikasi dashboard kepada pelanggan.
-3. **Controller & Tampilan Pelanggan (`CheckoutController`, `CustomerDashboardController`)**
-   - Ringkasan pesanan & checkout (`/checkout/{id}`), halaman pembayaran + countdown 1x24 jam + instruksi transfer bank/QRIS + upload bukti (`/orders/{orderNumber}/pay`), proxy aman bukti pembayaran milik sendiri (`/payment-proofs/{id}`), dan riwayat transaksi + notifikasi (`/dashboard/transactions`).
-4. **Controller & Tampilan Admin (`AdminPaymentController`)**
-   - Manajemen pesanan & pemeriksaan bukti privat (`/admin/orders`, `/admin/orders/{id}`, `/admin/payment-proofs/{id}`), persetujuan & penolakan pembayaran, riwayat transaksi (`/admin/transactions`), pengelolaan QRIS & rekening bank (`/admin/qris`), serta pengelolaan voucher (`/admin/vouchers`).
+- Migrasi `009`, checkout IDR, voucher fixed/percentage, batas bayar 1x24 jam (`expired` permanen), bukti bayar privat GCS/lokal dev, countdown, verifikasi admin, email & notifikasi awal, QRIS/bank, riwayat transaksi (commit `c1cc6e1`).
+
+### Tahap 7 — Undangan Publik dan Fitur Tamu (`Selesai`)
+1. **Skema & Model (`010_add_guest_features_renewal_and_retention.sql`)**
+   - Menambahkan `invitations.rsvp_deadline`, `invitations.rsvp_max_guests`, `invitations.purge_after`, `rsvps.verification_token_hash`, serta `orders.order_type` (`initial`|`renewal`) dan `orders.renewal_invitation_id`.
+2. **Halaman Undangan Publik (`PublicInvitationController`, `views/public/invitation.php`, `views/public/expired.php`)**
+   - URL unik berbasis slug (`/{slug}`) yang aktif hanya setelah pembayaran disetujui, tanpa mengharuskan tamu login.
+   - Menampilkan informasi pasangan, beberapa sesi acara, countdown acara, galeri foto, musik latar Play/Pause, cerita pasangan, Google Maps, kontak, amplop digital + tombol salin rekening, serta pilihan bahasa Indonesia & Inggris.
+   - Halaman kedaluwarsa (`expired.php`) saat melewati masa aktif; tanpa QR Code, tanpa tombol share otomatis, tanpa unduh PDF.
+3. **RSVP & Buku Tamu + reCAPTCHA (`RsvpService`, `RecaptchaService`)**
+   - RSVP mendukung batas waktu, kuota maksimum tamu hadir (pilihan Tidak Hadir tetap tersedia saat kuota penuh), serta update RSVP menggunakan token verifikasi aman (`rsvp_token` SHA-256) tanpa membuat data ganda.
+   - Buku tamu ditampilkan otomatis dengan proteksi spam (honeypot + progressive rate limit) serta Google reCAPTCHA (+ mode simulasi non-produksi jika kunci `.env` kosong).
+4. **Perpanjangan Masa Aktif & Retensi Soft Delete 30 Hari (`RenewalController`, `InvitationLifecycleService`, `AdminInvitationController`)**
+   - Pelanggan dapat mengajukan perpanjangan masa aktif (`/invitations/{id}/renew`), memantau status perpanjangan di dashboard, dan setelah disetujui admin URL yang sama aktif kembali (durasi ditambahkan setelah periode lama jika belum expired, atau mulai saat persetujuan jika sudah expired; tanpa notifikasi khusus).
+   - Soft delete oleh pelanggan langsung menonaktifkan URL publik dan menyimpan data selama 30 hari (`purge_after`); admin dapat memulihkan atau menghapus permanen setelah melewati masa retensi (`/admin/invitations/deleted`).
 
 ---
 
 ## Fitur yang Belum Selesai (Tahap Berikutnya)
 
-- Halaman undangan digital publik (`/{slug}`) beserta fitur RSVP, buku tamu, dan amplop digital.
-- Integrasi Google reCAPTCHA pada form publik (registrasi, login, lupa password, RSVP, buku tamu).
-- Blog publik & manajemen artikel/kategori blog admin, manajemen konten website, informasi kontak, serta live chat CS (beserta jadwal CS & hari libur).
+- Blog publik & manajemen artikel/kategori blog admin.
+- Manajemen konten website (`website_contents`) dan informasi kontak (`contact_information`).
+- Live chat CS beserta jadwal operasional CS (`customer_service_schedules`) dan hari libur (`holidays`).
+- Review/testimoni pelanggan & moderasi admin.
 
 ---
 
 ## Error dan Solusi Selama Pengembangan
 
-- Tidak ada error blocker pada Tahap 6; seluruh 31 asersi E2E (perhitungan total, voucher valid/tidak valid, upload bukti & keamanan proxy privat, batas waktu 1x24 jam expired permanen, persetujuan & publikasi undangan, penolakan & email/notifikasi pelanggan) lulus pada eksekusi pertama.
+1. **Foreign key constraint saat teardown `test_stage7_e2e.php` & batas OTP per jam**
+   - *Masalah*: `DELETE FROM users` gagal di skrip uji karena `fk_orders_user (RESTRICT)`, dan pengujian berulang dalam 1 jam menyentuh batas `MAX_RESENDS_PER_HOUR = 5` pada `otp_tokens`.
+   - *Solusi*: Membersihkan `orders` milik user uji terlebih dahulu pada blok `finally` serta membersihkan `otp_tokens` admin uji sebelum eksekusi skrip tes; seluruh 18 asersi E2E lulus bersih (`exit code 0`).
 
 ---
 
 ## Langkah Berikutnya
 
-- Menunggu instruksi untuk **Tahap 7** sesuai PRD (halaman undangan publik, RSVP, buku tamu, amplop digital, atau modul PRD berikutnya).
+- Menunggu instruksi untuk **Tahap 8** sesuai PRD (blog, manajemen konten website, informasi kontak, live chat CS, jadwal CS & hari libur, atau review pelanggan).

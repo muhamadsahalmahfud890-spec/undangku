@@ -123,33 +123,55 @@ final class PaymentVerificationService
                 'verified_by_admin_id' => $adminId,
             ]);
 
-            // Terbitkan undangan yang terhubung dengan pesanan ini
+            // Terbitkan atau perpanjang undangan yang terhubung dengan pesanan ini
+            $isRenewal = ($order['order_type'] ?? 'initial') === 'renewal';
             $item = (new OrderItem())->findOneBy('order_id', $orderId);
             $durationDays = isset($item['duration_days_snapshot']) && $item['duration_days_snapshot'] !== null
                 ? (int) $item['duration_days_snapshot']
                 : null;
-            $invExpiresAt = $durationDays !== null && $durationDays > 0
-                ? date('Y-m-d H:i:s', time() + ($durationDays * 86400))
-                : null;
 
-            $inv = (new Invitation())->findOneBy('order_id', $orderId);
+            $invModel = new Invitation();
+            $inv = $isRenewal && !empty($order['renewal_invitation_id'])
+                ? $invModel->find((int) $order['renewal_invitation_id'])
+                : $invModel->findOneBy('order_id', $orderId);
+
             if ($inv !== null) {
-                (new Invitation())->update((int) $inv['id'], [
-                    'status' => 'published',
-                    'published_at' => $now,
-                    'expires_at' => $invExpiresAt,
-                ]);
+                if ($isRenewal) {
+                    $addDays = ($durationDays !== null && $durationDays > 0) ? $durationDays : 30;
+                    $oldExpTs = !empty($inv['expires_at']) ? strtotime((string) $inv['expires_at']) : false;
+                    $baseTs = ($oldExpTs !== false && $oldExpTs > time()) ? $oldExpTs : time();
+                    $invExpiresAt = date('Y-m-d H:i:s', $baseTs + ($addDays * 86400));
+
+                    $invModel->update((int) $inv['id'], [
+                        'status' => 'published',
+                        'published_at' => $inv['published_at'] ?? $now,
+                        'expires_at' => $invExpiresAt,
+                    ]);
+                } else {
+                    $invExpiresAt = $durationDays !== null && $durationDays > 0
+                        ? date('Y-m-d H:i:s', time() + ($durationDays * 86400))
+                        : null;
+
+                    $invModel->update((int) $inv['id'], [
+                        'status' => 'published',
+                        'published_at' => $now,
+                        'expires_at' => $invExpiresAt,
+                    ]);
+                }
             }
 
-            $this->notifModel->create([
-                'user_id' => $userId,
-                'channel' => 'in_app',
-                'type' => 'payment_approved',
-                'title' => 'Pembayaran Disetujui (' . $order['order_number'] . ')',
-                'message' => 'Pembayaran Anda telah diverifikasi dan undangan digital Anda kini telah diterbitkan.',
-                'action_url' => '/dashboard/transactions',
-                'is_read' => 0,
-            ]);
+            // Notifikasi & email hanya dikirim untuk pembayaran awal (bukan perpanjangan)
+            if (!$isRenewal) {
+                $this->notifModel->create([
+                    'user_id' => $userId,
+                    'channel' => 'in_app',
+                    'type' => 'payment_approved',
+                    'title' => 'Pembayaran Disetujui (' . $order['order_number'] . ')',
+                    'message' => 'Pembayaran Anda telah diverifikasi dan undangan digital Anda kini telah diterbitkan.',
+                    'action_url' => '/dashboard/transactions',
+                    'is_read' => 0,
+                ]);
+            }
 
             Database::commit();
         } catch (\Throwable $e) {
@@ -157,14 +179,16 @@ final class PaymentVerificationService
             throw $e;
         }
 
-        $user = (new User())->find($userId);
-        if ($user !== null) {
-            $subject = '[' . config('app.name', 'UndangKu') . '] Pembayaran Disetujui — ' . $order['order_number'];
-            $body = '<p>Halo ' . e((string) $user['full_name']) . ',</p>'
-                . '<p>Pembayaran untuk pesanan <strong>' . e((string) $order['order_number']) . '</strong> sebesar <strong>IDR '
-                . e(number_format((float) $order['total_amount'], 0, ',', '.')) . '</strong> telah disetujui.</p>'
-                . '<p>Undangan digital Anda kini berstatus <strong>Published</strong>.</p>';
-            $this->mail->send((string) $user['email'], $subject, $body);
+        if (($order['order_type'] ?? 'initial') !== 'renewal') {
+            $user = (new User())->find($userId);
+            if ($user !== null) {
+                $subject = '[' . config('app.name', 'UndangKu') . '] Pembayaran Disetujui — ' . $order['order_number'];
+                $body = '<p>Halo ' . e((string) $user['full_name']) . ',</p>'
+                    . '<p>Pembayaran untuk pesanan <strong>' . e((string) $order['order_number']) . '</strong> sebesar <strong>IDR '
+                    . e(number_format((float) $order['total_amount'], 0, ',', '.')) . '</strong> telah disetujui.</p>'
+                    . '<p>Undangan digital Anda kini berstatus <strong>Published</strong>.</p>';
+                $this->mail->send((string) $user['email'], $subject, $body);
+            }
         }
 
         $this->audit->log('admin', $adminId, 'payment_approved', 'payment_transactions', $txId, null, [

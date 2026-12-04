@@ -128,9 +128,11 @@ final class CheckoutService
 
             $orderId = $this->orderModel->create([
                 'order_number' => $orderNumber,
+                'order_type' => 'initial',
                 'user_id' => $userId,
                 'package_id' => $packageId,
                 'template_id' => (int) $template['id'],
+                'renewal_invitation_id' => null,
                 'voucher_id' => $voucher !== null ? (int) $voucher['id'] : null,
                 'voucher_code_snapshot' => $voucher !== null ? (string) $voucher['code'] : null,
                 'subtotal_amount' => number_format($pricing['subtotal'], 2, '.', ''),
@@ -183,5 +185,86 @@ final class CheckoutService
         }
 
         return ['ok' => true, 'message' => 'Pesanan berhasil dibuat.', 'order_number' => $orderNumber];
+    }
+
+    /**
+     * Membuat pesanan perpanjangan masa aktif undangan (order_type = 'renewal').
+     *
+     * @param array<string, mixed> $invitation
+     * @return array{ok: bool, message: string, order_number?: string}
+     */
+    public function createRenewalOrder(
+        array $invitation,
+        int $userId,
+        int $packageId,
+        string $paymentMethod
+    ): array {
+        $package = (new Package())->find($packageId);
+        if ($package === null || ($package['status'] ?? '') !== 'active') {
+            return ['ok' => false, 'message' => 'Paket perpanjangan tidak valid atau tidak aktif.'];
+        }
+
+        if (!in_array($paymentMethod, ['bank_transfer', 'qris'], true)) {
+            return ['ok' => false, 'message' => 'Metode pembayaran harus Transfer Bank atau QRIS.'];
+        }
+
+        $pkgPrice = $package['discount_price'] !== null
+            ? (float) $package['discount_price']
+            : (float) ($package['price'] ?? 0);
+        $total = round(max(0.0, $pkgPrice), 2);
+
+        $orderNumber = 'REN-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+        $txCode = 'TRX-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+        $expiresAt = date('Y-m-d H:i:s', time() + 86400);
+
+        Database::beginTransaction();
+        try {
+            $orderId = $this->orderModel->create([
+                'order_number' => $orderNumber,
+                'order_type' => 'renewal',
+                'user_id' => $userId,
+                'package_id' => $packageId,
+                'template_id' => (int) $invitation['template_id'],
+                'renewal_invitation_id' => (int) $invitation['id'],
+                'subtotal_amount' => number_format($total, 2, '.', ''),
+                'discount_amount' => '0.00',
+                'total_amount' => number_format($total, 2, '.', ''),
+                'currency' => 'IDR',
+                'status' => 'pending_payment',
+                'notes' => 'Perpanjangan masa aktif undangan /' . $invitation['slug'],
+                'expires_at' => $expiresAt,
+            ]);
+
+            $this->orderItemModel->create([
+                'order_id' => $orderId,
+                'item_type' => 'package',
+                'package_id' => $packageId,
+                'template_id' => (int) $invitation['template_id'],
+                'item_name_snapshot' => 'Perpanjangan: ' . (string) $package['name_id'],
+                'template_name_snapshot' => null,
+                'unit_price_snapshot' => number_format($total, 2, '.', ''),
+                'quantity' => 1,
+                'total_price_snapshot' => number_format($total, 2, '.', ''),
+                'duration_days_snapshot' => $package['duration_days'],
+                'features_snapshot_json' => (string) json_encode(['renewal' => true], JSON_UNESCAPED_UNICODE),
+            ]);
+
+            $this->txModel->create([
+                'order_id' => $orderId,
+                'user_id' => $userId,
+                'transaction_code' => $txCode,
+                'payment_method' => $paymentMethod,
+                'amount' => number_format($total, 2, '.', ''),
+                'currency' => 'IDR',
+                'status' => 'pending',
+            ]);
+
+            Database::commit();
+        } catch (\Throwable $e) {
+            Database::rollBack();
+            throw $e;
+        }
+
+        return ['ok' => true, 'message' => 'Pesanan perpanjangan dibuat.', 'order_number' => $orderNumber];
     }
 }

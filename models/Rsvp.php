@@ -19,5 +19,6 @@ final class Rsvp extends BaseModel
         'guest_count',
         'message',
         'ip_address',
+        'verification_token_hash',
     ];
 }

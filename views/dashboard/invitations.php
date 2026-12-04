@@ -20,6 +20,7 @@
                                     <th>Mempelai</th>
                                     <th>Tema</th>
                                     <th>RSVP</th>
+                                    <th>Masa Aktif</th>
                                     <th>Status</th>
                                     <th>Aksi</th>
                                 </tr>
@@ -28,12 +29,30 @@
                                 <?php foreach ($invitations as $inv): ?>
                                     <tr>
                                         <td><strong><?= e($inv['title']) ?></strong></td>
-                                        <td><code>/<?= e($inv['slug']) ?></code></td>
+                                        <td>
+                                            <?php if ($inv['status'] === 'published'): ?>
+                                                <a href="<?= e(url('/' . $inv['slug'])) ?>" target="_blank"><code>/<?= e($inv['slug']) ?></code></a>
+                                            <?php else: ?>
+                                                <code>/<?= e($inv['slug']) ?></code>
+                                            <?php endif; ?>
+                                        </td>
                                         <td><?= e($inv['groom_name']) ?> &amp; <?= e($inv['bride_name']) ?></td>
                                         <td><?= e($inv['template_name_id']) ?></td>
                                         <td><?= (int) ($inv['rsvp_count'] ?? 0) ?></td>
-                                        <td><span class="badge-status <?= $inv['status'] === 'published' ? 'badge-active' : '' ?>"><?= e($inv['status']) ?></span></td>
-                                        <td><a href="<?= e(url('/editor/' . (int) $inv['id'])) ?>" class="btn btn-outline btn-sm">Buka Editor</a></td>
+                                        <td><?= e($inv['expires_at'] ?? '-') ?></td>
+                                        <td><span class="badge-status <?= $inv['status'] === 'published' ? 'badge-active' : ($inv['status'] === 'expired' ? 'badge-danger' : '') ?>"><?= e($inv['status']) ?></span></td>
+                                        <td>
+                                            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
+                                                <a href="<?= e(url('/editor/' . (int) $inv['id'])) ?>" class="btn btn-outline btn-sm">Editor</a>
+                                                <?php if (in_array($inv['status'], ['published', 'expired'], true)): ?>
+                                                    <a href="<?= e(url('/invitations/' . (int) $inv['id'] . '/renew')) ?>" class="btn btn-outline btn-sm">Perpanjang</a>
+                                                <?php endif; ?>
+                                                <form method="post" action="<?= e(url('/invitations/' . (int) $inv['id'] . '/delete')) ?>" class="inline-form">
+                                                    <?= csrf_field() ?>
+                                                    <button type="submit" class="btn btn-outline btn-sm">Hapus</button>
+                                                </form>
+                                            </div>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>

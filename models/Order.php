@@ -13,9 +13,11 @@ final class Order extends BaseModel
 
     protected array $fillable = [
         'order_number',
+        'order_type',
         'user_id',
         'package_id',
         'template_id',
+        'renewal_invitation_id',
         'voucher_id',
         'voucher_code_snapshot',
         'subtotal_amount',

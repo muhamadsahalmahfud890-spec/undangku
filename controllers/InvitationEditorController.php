@@ -7,6 +7,7 @@ namespace Controllers;
 use Core\Database;
 use Core\Flash;
 use Core\View;
+use Models\DigitalEnvelope;
 use Models\Invitation;
 use Models\InvitationEvent;
 use Models\InvitationPhoto;
@@ -121,6 +122,7 @@ final class InvitationEditorController
         );
         $events = $this->eventModel->findAll(['invitation_id' => $invitationId], 'sort_order ASC', 20);
         $photos = $this->photoModel->findAll(['invitation_id' => $invitationId], 'sort_order ASC', 10);
+        $envelopes = (new DigitalEnvelope())->findAll(['invitation_id' => $invitationId], 'sort_order ASC', 20);
         $musicTracks = (new MusicCatalog())->findAll(['is_active' => 1], 'title ASC', 100);
 
         $stories = json_decode((string) ($invitation['love_story_json'] ?? '[]'), true);
@@ -140,6 +142,7 @@ final class InvitationEditorController
             'capabilities' => $capabilities,
             'events' => $events,
             'photos' => $photos,
+            'envelopes' => $envelopes,
             'totalPhotoBytes' => $totalPhotoBytes,
             'musicTracks' => $musicTracks,
             'stories' => is_array($stories) ? $stories : [],

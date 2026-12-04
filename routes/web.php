@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Controllers\AdminAuthController;
 use Controllers\AdminDashboardController;
+use Controllers\AdminInvitationController;
 use Controllers\AdminPackageMusicController;
 use Controllers\AdminPaymentController;
 use Controllers\AdminTaxonomyController;
@@ -16,6 +17,8 @@ use Controllers\ErrorController;
 use Controllers\GoogleAuthController;
 use Controllers\HomeController;
 use Controllers\InvitationEditorController;
+use Controllers\PublicInvitationController;
+use Controllers\RenewalController;
 use Core\Router;
 use Middleware\AdminAuthMiddleware;
 use Middleware\AdminGuestMiddleware;
@@ -95,6 +98,14 @@ return static function (Router $router): void {
     $router->post('/orders/{orderNumber}/proof', [CheckoutController::class, 'uploadProof'], array_merge($customerGuard, [CsrfMiddleware::class]));
     $router->get('/payment-proofs/{id}', [CheckoutController::class, 'viewOwnProof'], $customerGuard);
 
+    // Perpanjangan Masa Aktif, Soft Delete, Amplop Digital, & Pengaturan RSVP (Pelanggan)
+    $router->get('/invitations/{id}/renew', [RenewalController::class, 'showRenew'], $customerGuard);
+    $router->post('/invitations/{id}/renew', [RenewalController::class, 'storeRenew'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->post('/invitations/{id}/delete', [RenewalController::class, 'softDelete'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->post('/editor/{id}/rsvp-settings', [RenewalController::class, 'updateRsvpSettings'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->post('/editor/{id}/envelopes', [RenewalController::class, 'storeEnvelope'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->post('/editor/{id}/envelopes/{envId}/delete', [RenewalController::class, 'deleteEnvelope'], array_merge($customerGuard, [CsrfMiddleware::class]));
+
     // Autentikasi Admin
     $router->get('/admin/login', [AdminAuthController::class, 'showLogin'], [AdminGuestMiddleware::class]);
     $router->post('/admin/login', [AdminAuthController::class, 'login'], [AdminGuestMiddleware::class, CsrfMiddleware::class]);
@@ -160,6 +171,16 @@ return static function (Router $router): void {
     $router->post('/admin/vouchers', [AdminPaymentController::class, 'storeVoucher'], array_merge($adminGuard, [CsrfMiddleware::class]));
     $router->post('/admin/vouchers/{id}/toggle', [AdminPaymentController::class, 'toggleVoucher'], array_merge($adminGuard, [CsrfMiddleware::class]));
     $router->post('/admin/vouchers/{id}/delete', [AdminPaymentController::class, 'deleteVoucher'], array_merge($adminGuard, [CsrfMiddleware::class]));
+
+    // Admin Retensi & Pemulihan Undangan (Soft Delete 30 Hari)
+    $router->get('/admin/invitations/deleted', [AdminInvitationController::class, 'deletedList'], $adminGuard);
+    $router->post('/admin/invitations/{id}/restore', [AdminInvitationController::class, 'restore'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/invitations/purge-expired', [AdminInvitationController::class, 'purgeExpired'], array_merge($adminGuard, [CsrfMiddleware::class]));
+
+    // Undangan Publik Berdasarkan Slug Unik (Ditempatkan terakhir sebelum 404)
+    $router->get('/{slug}', [PublicInvitationController::class, 'show']);
+    $router->post('/{slug}/rsvp', [PublicInvitationController::class, 'submitRsvp'], [CsrfMiddleware::class]);
+    $router->post('/{slug}/guestbook', [PublicInvitationController::class, 'submitGuestbook'], [CsrfMiddleware::class]);
 
     $router->setNotFoundHandler([ErrorController::class, 'notFound']);
 };

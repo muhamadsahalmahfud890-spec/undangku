@@ -330,6 +330,72 @@ $allowPhotos = !empty($features['photo_gallery_module']) && $maxPhotos > 0;
                         <div><strong>EN Quote:</strong> <span id="enQuoteOut"><?= e($translations['opening_quote_en'] ?? '-') ?></span></div>
                     </div>
                 </div>
+
+                <!-- 8. Pengaturan RSVP & Amplop Digital -->
+                <div class="panel editor-card">
+                    <h2>8. Pengaturan RSVP (Batas Waktu &amp; Kuota)</h2>
+                    <form method="post" action="<?= e(url('/editor/' . $invId . '/rsvp-settings')) ?>" class="grid-2">
+                        <?= csrf_field() ?>
+                        <div class="form-group">
+                            <label class="form-label" for="rsvp_deadline">Batas Waktu RSVP</label>
+                            <input class="form-control" type="datetime-local" id="rsvp_deadline" name="rsvp_deadline"
+                                   value="<?= !empty($invitation['rsvp_deadline']) ? e(str_replace(' ', 'T', substr((string) $invitation['rsvp_deadline'], 0, 16))) : '' ?>">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="rsvp_max_guests">Kuota Maks. Tamu Hadir</label>
+                            <input class="form-control" type="number" min="1" id="rsvp_max_guests" name="rsvp_max_guests"
+                                   value="<?= e((string) ($invitation['rsvp_max_guests'] ?? '')) ?>">
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-outline btn-sm">Simpan Pengaturan RSVP</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="panel editor-card">
+                    <h2>9. Amplop Digital Undangan</h2>
+                    <form method="post" action="<?= e(url('/editor/' . $invId . '/envelopes')) ?>" class="grid-2" style="margin-bottom: 1rem;">
+                        <?= csrf_field() ?>
+                        <div class="form-group">
+                            <label class="form-label" for="env_type">Jenis</label>
+                            <select class="form-control" id="env_type" name="channel_type">
+                                <option value="bank">Bank</option>
+                                <option value="ewallet">E-Wallet</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="provider_name">Nama Bank / E-Wallet</label>
+                            <input class="form-control" type="text" id="provider_name" name="provider_name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="account_number">Nomor Rekening / HP</label>
+                            <input class="form-control" type="text" id="account_number" name="account_number" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="account_holder_name">Nama Pemilik</label>
+                            <input class="form-control" type="text" id="account_holder_name" name="account_holder_name" required>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-outline btn-sm">+ Tambah Amplop Digital</button>
+                        </div>
+                    </form>
+
+                    <?php if (!empty($envelopes)): ?>
+                        <div class="stack-list">
+                            <?php foreach ($envelopes as $env): ?>
+                                <div class="sub-card" style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <strong><?= e($env['provider_name']) ?></strong> — <code><?= e($env['account_number']) ?></code> (<?= e($env['account_holder_name']) ?>)
+                                    </div>
+                                    <form method="post" action="<?= e(url('/editor/' . $invId . '/envelopes/' . (int) $env['id'] . '/delete')) ?>" class="inline-form">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="btn btn-outline btn-sm">Hapus</button>
+                                    </form>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
             </div>
 
             <!-- KANAN: LIVE PREVIEW -->
