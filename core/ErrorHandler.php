@@ -49,6 +49,14 @@ final class ErrorHandler
             ob_end_clean();
         }
 
+        if (PHP_SAPI === 'cli') {
+            $cliMessage = self::$debug
+                ? sprintf("[%s] %s in %s:%d\n", $exception::class, $exception->getMessage(), $exception->getFile(), $exception->getLine())
+                : "Internal error occurred. Check logs/app.log.\n";
+            fwrite(STDERR, $cliMessage);
+            exit(1);
+        }
+
         http_response_code(500);
 
         $debugDetail = self::$debug

@@ -78,6 +78,27 @@ final class Database
         return $stmt;
     }
 
+    public static function beginTransaction(): bool
+    {
+        return self::connection()->beginTransaction();
+    }
+
+    public static function commit(): bool
+    {
+        return self::connection()->commit();
+    }
+
+    public static function rollBack(): bool
+    {
+        $pdo = self::connection();
+        return $pdo->inTransaction() ? $pdo->rollBack() : false;
+    }
+
+    public static function lastInsertId(): int
+    {
+        return (int) self::connection()->lastInsertId();
+    }
+
     /**
      * Memeriksa status koneksi database tanpa membocorkan kredensial.
      *
