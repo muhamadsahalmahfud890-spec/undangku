@@ -5,24 +5,32 @@ declare(strict_types=1);
 namespace Core;
 
 /**
- * Router HTTP sederhana berbasis PHP Native.
+ * Router HTTP sederhana berbasis PHP Native dengan dukungan middleware.
  */
 final class Router
 {
-    /** @var array<int, array{method: string, pattern: string, handler: callable|array{0: class-string, 1: string}}> */
+    /** @var array<int, array{method: string, pattern: string, handler: callable|array{0: class-string, 1: string}, middlewares: array<int, class-string>}> */
     private array $routes = [];
 
     /** @var callable|array{0: class-string, 1: string}|null */
     private mixed $notFoundHandler = null;
 
-    public function get(string $path, callable|array $handler): void
+    /**
+     * @param callable|array{0: class-string, 1: string} $handler
+     * @param array<int, class-string> $middlewares
+     */
+    public function get(string $path, callable|array $handler, array $middlewares = []): void
     {
-        $this->addRoute('GET', $path, $handler);
+        $this->addRoute('GET', $path, $handler, $middlewares);
     }
 
-    public function post(string $path, callable|array $handler): void
+    /**
+     * @param callable|array{0: class-string, 1: string} $handler
+     * @param array<int, class-string> $middlewares
+     */
+    public function post(string $path, callable|array $handler, array $middlewares = []): void
     {
-        $this->addRoute('POST', $path, $handler);
+        $this->addRoute('POST', $path, $handler, $middlewares);
     }
 
     /**
@@ -35,15 +43,15 @@ final class Router
 
     /**
      * @param callable|array{0: class-string, 1: string} $handler
+     * @param array<int, class-string> $middlewares
      */
-    private function addRoute(string $method, string $path, callable|array $handler): void
+    private function addRoute(string $method, string $path, callable|array $handler, array $middlewares = []): void
     {
         $normalized = '/' . trim($path, '/');
         if ($normalized !== '/') {
             $normalized = rtrim($normalized, '/');
         }
 
-        // Ubah parameter {nama} menjadi named capture group
         $regex = preg_replace('/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/', '(?P<$1>[^/]+)', $normalized);
         $pattern = '#^' . $regex . '$#';
 
@@ -51,6 +59,7 @@ final class Router
             'method' => strtoupper($method),
             'pattern' => $pattern,
             'handler' => $handler,
+            'middlewares' => $middlewares,
         ];
     }
 
@@ -74,6 +83,13 @@ final class Router
                     static fn (int|string $key): bool => is_string($key),
                     ARRAY_FILTER_USE_KEY
                 );
+
+                foreach ($route['middlewares'] as $middlewareClass) {
+                    $middleware = new $middlewareClass();
+                    if (method_exists($middleware, 'handle') && $middleware->handle() === false) {
+                        return;
+                    }
+                }
 
                 $this->invoke($route['handler'], $params);
                 return;

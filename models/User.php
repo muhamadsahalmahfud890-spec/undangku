@@ -21,6 +21,7 @@ final class User extends BaseModel
         'auth_provider',
         'avatar_url',
         'preferred_lang',
+        'two_factor_enabled',
         'email_verified_at',
         'status',
         'last_login_at',

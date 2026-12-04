@@ -1,0 +1,26 @@
+<?php
+$activeMenu = $activeMenu ?? 'dashboard';
+?>
+<aside class="dash-sidebar">
+    <div class="dash-user-meta">
+        <strong><?= e($admin['name'] ?? '') ?></strong>
+        <span><?= e($admin['email'] ?? '') ?></span>
+        <div style="margin-top: 0.4rem;">
+            <span class="badge-status">Admin (Hak Akses Setara)</span>
+        </div>
+    </div>
+    <nav class="dash-nav" aria-label="Menu Admin">
+        <a href="<?= e(url('/admin/dashboard')) ?>" class="<?= $activeMenu === 'dashboard' ? 'active' : '' ?>">
+            Dashboard Admin
+        </a>
+        <a href="<?= e(url('/admin/admins')) ?>" class="<?= $activeMenu === 'admins' ? 'active' : '' ?>">
+            Kelola Akun Admin
+        </a>
+        <a href="<?= e(url('/admin/customers')) ?>" class="<?= $activeMenu === 'customers' ? 'active' : '' ?>">
+            Kelola Pelanggan
+        </a>
+        <a href="<?= e(url('/admin/audit-logs')) ?>" class="<?= $activeMenu === 'audit' ? 'active' : '' ?>">
+            Audit Log Aktivitas
+        </a>
+    </nav>
+</aside>

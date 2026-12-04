@@ -2,7 +2,7 @@
 
 ## Status Proyek Terkini
 
-- **Tahap Terakhir yang Berhasil**: Tahap 2 — Database dan Backend (`Selesai`)
+- **Tahap Terakhir yang Berhasil**: Tahap 3 — Autentikasi dan Dashboard (`Selesai`)
 - **Tanggal Pembaruan**: 2026-12-04
 - **Lingkungan Terverifikasi**: Windows, XAMPP (PHP 8.2.12, Apache 2.4, MariaDB/MySQL 10.4.32), Git 2.49.0
 
@@ -11,53 +11,50 @@
 ## Fitur yang Sudah Selesai
 
 ### Tahap 1 — Analisis dan Persiapan Proyek (`Selesai`)
-- Struktur folder modular PHP Native, konfigurasi `.env` / `.env.example`, proteksi `.htaccess` direktori internal & `uploads/`, `Core\Env`, `Core\App`, `Core\Database`, `Core\Router`, `Core\View`, `Core\Logger`, `Core\ErrorHandler`, `Core\Translator`, homepage sementara bilingual (`ID`/`EN`), halaman error `404`/`500`, `README.md`, dan checkpoint Git `b3147f9`.
+- Struktur folder modular PHP Native, `.env`/`.env.example`, proteksi `.htaccess`, `Core\App`, `Core\Database`, `Core\Router`, `Core\View`, `Core\Logger`, `Core\ErrorHandler`, `Core\Translator`, homepage sementara bilingual, error 404/500, `README.md` (commit `b3147f9`).
 
 ### Tahap 2 — Database dan Backend (`Selesai`)
-1. **Rancangan ERD & Dokumentasi Relasi**
-   - Membuat [`docs/ERD_AND_RELATIONS.md`](docs/ERD_AND_RELATIONS.md) berisi diagram ERD Mermaid dan dokumentasi lengkap 35 tabel beserta primary key, foreign key (`46` relasi), unique constraint, index, kebijakan snapshot pesanan, dan soft delete.
-2. **Skema SQL & Migrasi Modular (`database/`)**
-   - Membuat [`database/schema.sql`](database/schema.sql) untuk impor langsung via phpMyAdmin (35 tabel `InnoDB`, `utf8mb4_unicode_ci`, 46 foreign key).
-   - Membuat 5 file migrasi modular:
-     - `001_create_auth_and_users.sql` (`schema_migrations`, `users`, `admins`, `user_verifications`, `otp_tokens`)
-     - `002_create_catalog_and_packages.sql` (`template_categories`, `templates`, `template_tags`, `template_tag_map`, `packages`, `package_features`, `music_catalog`, `vouchers`)
-     - `003_create_orders_and_payments.sql` (`orders`, `order_items`, `payment_transactions`, `payment_proofs`)
-     - `004_create_invitations_and_guests.sql` (`invitations`, `invitation_events`, `invitation_photos`, `rsvps`, `guestbook_entries`, `digital_envelopes`, `reviews`, `favorites`)
-     - `005_create_content_support_and_audit.sql` (`notifications`, `website_contents`, `blog_categories`, `blog_articles`, `contact_information`, `live_chat_conversations`, `live_chat_messages`, `customer_service_schedules`, `holidays`, `audit_logs`)
-   - Membuat CLI migration runner [`database/migrate.php`](database/migrate.php) dengan tracking idempoten di `schema_migrations`.
-   - Tidak mengasumsikan harga, durasi paket, rekening bank, maupun domain produksi.
-3. **Database Seeder Data Dummy**
-   - Membuat [`database/seeders/DummyDataSeeder.php`](database/seeders/DummyDataSeeder.php) dan CLI runner [`database/seed.php`](database/seed.php) untuk mengisi data dummy pengujian secara idempoten tanpa duplikasi.
-4. **Fondasi Backend & 33 Model PHP (`core/`, `models/`)**
-   - Memperluas [`Core\Database`](core/Database.php) dengan helper transaksi (`beginTransaction`, `commit`, `rollBack`, `lastInsertId`).
-   - Membuat [`Core\BaseModel`](core/BaseModel.php) berbasis PDO prepared statements dengan validasi identifier SQL, whitelist `$fillable`, dan dukungan `softDelete`.
-   - Membuat 33 model PHP di folder `models/` untuk seluruh entitas bisnis dan operasional.
-   - Menambahkan proteksi `.htaccess` pada folder `docs/` dan memblokir akses `docs/` di `.htaccess` root.
+- ERD & dokumentasi 35 tabel / 46 FK ([`docs/ERD_AND_RELATIONS.md`](docs/ERD_AND_RELATIONS.md)), skema gabungan [`database/schema.sql`](database/schema.sql), 5 migrasi awal, CLI runner [`database/migrate.php`](database/migrate.php), seeder [`database/seeders/DummyDataSeeder.php`](database/seeders/DummyDataSeeder.php), [`Core\BaseModel`](core/BaseModel.php), serta 33 model PHP di `models/` (commit `90b39f7`).
+
+### Tahap 3 — Autentikasi dan Dashboard (`Selesai`)
+1. **Penyelarasan Skema & Keamanan Sesi/Request**
+   - Migrasi [`006_align_admin_roles_and_auth.sql`](database/migrations/006_align_admin_roles_and_auth.sql): menghapus role `super_admin` dan menyamakan seluruh admin pada `role = 'admin'`, menambah `users.two_factor_enabled`, dukungan OTP admin + cooldown pengiriman ulang pada `otp_tokens`, serta tabel `auth_rate_limits` untuk progressive rate limiting.
+   - [`Core\Csrf`](core/Csrf.php), [`Core\Flash`](core/Flash.php), [`Middleware\CsrfMiddleware`](middleware/CsrfMiddleware.php), dan halaman error `403` ([`views/errors/403.php`](views/errors/403.php)).
+2. **Middleware Autentikasi & Otorisasi**
+   - Pemisahan sesi pelanggan dan admin secara ketat: [`AuthMiddleware`](middleware/AuthMiddleware.php), [`GuestMiddleware`](middleware/GuestMiddleware.php), [`AuthorizeCustomerMiddleware`](middleware/AuthorizeCustomerMiddleware.php), [`AdminAuthMiddleware`](middleware/AdminAuthMiddleware.php), [`AdminGuestMiddleware`](middleware/AdminGuestMiddleware.php), [`AuthorizeAdminMiddleware`](middleware/AuthorizeAdminMiddleware.php).
+3. **Layanan Keamanan & Integrasi**
+   - [`Services\RateLimiter`](services/RateLimiter.php): progressive rate limiting (30s, 60s, 300s, 900s).
+   - [`Services\MailService`](services/MailService.php): pengirim email Gmail SMTP (`stream_socket_client` TLS/SSL) dengan Mode Simulasi jelas ke `logs/mail_simulation.log` jika kredensial `.env` kosong.
+   - [`Services\OtpService`](services/OtpService.php): OTP 6 digit masa berlaku 5 menit, maksimal 5 percobaan verifikasi, jeda kirim ulang 60 detik, dan batas pengiriman per jam.
+   - [`Services\GoogleOAuthService`](services/GoogleOAuthService.php): OAuth 2.0 server-side + Mode Simulasi eksplisit (`/auth/google/simulate`, nonaktif di produksi) jika kredensial Google belum tersedia.
+   - [`Services\AuditService`](services/AuditService.php): pencatat aktivitas ke tabel `audit_logs`.
+4. **Fitur Pelanggan (`AuthController`, `GoogleAuthController`, `CustomerDashboardController`)**
+   - Registrasi email & password, verifikasi email token, kirim ulang verifikasi, login + OTP dua faktor, Google Sign-In, lupa password & reset password dengan token aman, logout, dashboard ringkasan (`/dashboard`), riwayat pesanan (`/dashboard/orders`), daftar undangan (`/dashboard/invitations`), daftar template favorit (`/dashboard/favorites`), serta pengaturan profil & ubah password (`/dashboard/profile`).
+5. **Fitur Admin (`AdminAuthController`, `AdminDashboardController`)**
+   - Admin pertama disiapkan di database; login admin + OTP dua faktor wajib, dashboard admin (`/admin/dashboard`), pengelolaan & penambahan akun admin setara (`/admin/admins`), pengelolaan pelanggan (`/admin/customers`), aktivasi/deaktivasi akun admin & pelanggan, serta audit log aktivitas (`/admin/audit-logs`).
+6. **Dokumentasi Konfigurasi**
+   - Membuat [`docs/GMAIL_SMTP_AND_GOOGLE_OAUTH.md`](docs/GMAIL_SMTP_AND_GOOGLE_OAUTH.md).
 
 ---
 
 ## Fitur yang Belum Selesai (Tahap Berikutnya)
 
-- Modul autentikasi pengguna & admin (register, login, verifikasi email, OTP, Google Sign-In OAuth 2.0, CSRF, Google reCAPTCHA).
-- Katalog tema undangan & paket di sisi frontend/backend controller.
-- Alur pemesanan, penerapan voucher, dan unggah bukti pembayaran (adapter Google Cloud Storage).
-- Layanan email Gmail SMTP & adapter Google Cloud Translation API.
+- Katalog publik tema undangan & paket + halaman detail + Google reCAPTCHA pada form publik.
+- Alur pemesanan (checkout), penerapan voucher, dan unggah bukti pembayaran (adapter Google Cloud Storage).
+- Verifikasi pembayaran oleh admin & aktivasi undangan otomatis.
 - Builder undangan digital, halaman undangan publik (`/{slug}`), RSVP, buku tamu, dan amplop digital.
-- Panel admin (verifikasi pembayaran, manajemen konten/blog, live chat, jadwal CS, audit log).
+- Adapter Google Cloud Translation API, blog publik, manajemen konten website, dan live chat CS.
 
 ---
 
 ## Error dan Solusi Selama Pengembangan
 
-1. **Parser migrasi melewati statement SQL pertama pada `002_create_catalog_and_packages.sql`**
-   - *Masalah*: Statement pertama file migrasi diawali komentar `-- Migration 002...`, sehingga pengecekan `str_starts_with($trimmed, '--')` di `database/migrate.php` melewatkan `CREATE TABLE template_categories` dan menyebabkan error FK `errno: 150` pada `templates`.
-   - *Solusi*: Mengubah `database/migrate.php` agar menyaring baris komentar `--` terlebih dahulu sebelum mengecek kekosongan statement.
-2. **Output CLI menampilkan HTML error 500 saat exception terjadi di skrip terminal**
-   - *Masalah*: `Core\ErrorHandler::handleException()` sebelumnya merender view HTML meski dijalankan dari CLI (`migrate.php`/`seed.php`).
-   - *Solusi*: Menambahkan cabang `PHP_SAPI === 'cli'` di `core/ErrorHandler.php` agar mencetak pesan ringkas ke `STDERR` dan keluar dengan status `1` sambil tetap mencatat detail ke `logs/app.log`.
+1. **`CsrfMiddleware` menimpa status HTTP `403` menjadi `302` saat memanggil `redirect()`**
+   - *Masalah*: Pemanggilan `header('Location: ...')` setelah `http_response_code(403)` menyebabkan PHP mengembalikan kode status `302` alih-alih `403`.
+   - *Solusi*: Mengubah `CsrfMiddleware` agar merender view [`views/errors/403.php`](views/errors/403.php) secara langsung dengan `http_response_code(403)` dan menghentikan eksekusi route.
 
 ---
 
 ## Langkah Berikutnya
 
-- Menunggu instruksi untuk **Tahap 3** (umumnya: sistem autentikasi pengguna, verifikasi email/OTP, Google Sign-In, proteksi CSRF, dan reCAPTCHA).
+- Menunggu instruksi untuk **Tahap 4** (katalog tema & paket, sistem pemesanan, voucher, unggah bukti pembayaran GCS, atau fitur PRD berikutnya sesuai prioritas Anda).

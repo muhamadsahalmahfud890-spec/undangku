@@ -84,7 +84,7 @@ final class DummyDataSeeder
             'name' => 'Admin Uji (Dummy)',
             'email' => $email,
             'password_hash' => password_hash('DummyAdmin#123', PASSWORD_DEFAULT),
-            'role' => 'super_admin',
+            'role' => 'admin',
             'is_active' => 1,
         ]);
 

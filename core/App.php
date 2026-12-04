@@ -82,6 +82,8 @@ final class App
                 'Core\\' => 'core/',
                 'Controllers\\' => 'controllers/',
                 'Models\\' => 'models/',
+                'Middleware\\' => 'middleware/',
+                'Services\\' => 'services/',
             ];
 
             foreach ($prefixes as $prefix => $dir) {

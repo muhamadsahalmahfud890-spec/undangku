@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Core\App;
+use Core\Csrf;
+use Core\Flash;
 use Core\Translator;
 
 if (!function_exists('e')) {
@@ -69,6 +71,60 @@ if (!function_exists('asset_url')) {
     function asset_url(string $path): string
     {
         return url('assets/' . ltrim($path, '/'));
+    }
+}
+
+if (!function_exists('csrf_token')) {
+    function csrf_token(): string
+    {
+        return Csrf::token();
+    }
+}
+
+if (!function_exists('csrf_field')) {
+    function csrf_field(): string
+    {
+        return '<input type="hidden" name="_csrf_token" value="' . e(Csrf::token()) . '">';
+    }
+}
+
+if (!function_exists('old')) {
+    function old(string $key, string $default = ''): string
+    {
+        return Flash::old($key, $default);
+    }
+}
+
+if (!function_exists('redirect')) {
+    function redirect(string $path): never
+    {
+        $target = str_starts_with($path, 'http://') || str_starts_with($path, 'https://')
+            ? $path
+            : url($path);
+        header('Location: ' . $target);
+        exit;
+    }
+}
+
+if (!function_exists('client_ip')) {
+    function client_ip(): string
+    {
+        $remote = (string) ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
+        return filter_var($remote, FILTER_VALIDATE_IP) !== false ? $remote : '127.0.0.1';
+    }
+}
+
+if (!function_exists('is_customer_logged_in')) {
+    function is_customer_logged_in(): bool
+    {
+        return session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['auth_user_id']);
+    }
+}
+
+if (!function_exists('is_admin_logged_in')) {
+    function is_admin_logged_in(): bool
+    {
+        return session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['auth_admin_id']);
     }
 }
 

@@ -14,7 +14,7 @@ Options -Indexes
     RewriteEngine On
 
     # Blokir akses HTTP langsung ke folder internal
-    RewriteRule ^(config|core|controllers|models|views|routes|database|storage|logs|docs)(/|$) - [F,L,NC]
+    RewriteRule ^(config|core|controllers|models|views|routes|database|storage|logs|docs|middleware|services)(/|$) - [F,L,NC]
 
     # Izinkan akses langsung ke file statis yang ada di assets/ dan uploads/
     RewriteRule ^(assets|uploads)/(.*)$ $1/$2 [L]
