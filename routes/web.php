@@ -5,10 +5,12 @@ declare(strict_types=1);
 use Controllers\AdminAuthController;
 use Controllers\AdminDashboardController;
 use Controllers\AdminPackageMusicController;
+use Controllers\AdminPaymentController;
 use Controllers\AdminTaxonomyController;
 use Controllers\AdminTemplateController;
 use Controllers\AuthController;
 use Controllers\CatalogController;
+use Controllers\CheckoutController;
 use Controllers\CustomerDashboardController;
 use Controllers\ErrorController;
 use Controllers\GoogleAuthController;
@@ -67,6 +69,7 @@ return static function (Router $router): void {
     $customerGuard = [AuthMiddleware::class, AuthorizeCustomerMiddleware::class];
     $router->get('/dashboard', [CustomerDashboardController::class, 'index'], $customerGuard);
     $router->get('/dashboard/orders', [CustomerDashboardController::class, 'orders'], $customerGuard);
+    $router->get('/dashboard/transactions', [CustomerDashboardController::class, 'transactions'], $customerGuard);
     $router->get('/dashboard/invitations', [CustomerDashboardController::class, 'invitations'], $customerGuard);
     $router->get('/dashboard/favorites', [CustomerDashboardController::class, 'favorites'], $customerGuard);
     $router->post('/dashboard/favorites/{id}/remove', [CustomerDashboardController::class, 'removeFavorite'], array_merge($customerGuard, [CsrfMiddleware::class]));
@@ -84,6 +87,13 @@ return static function (Router $router): void {
     $router->post('/editor/{id}/photos/reorder', [InvitationEditorController::class, 'reorderPhotos'], array_merge($customerGuard, [CsrfMiddleware::class]));
     $router->post('/editor/{id}/photos/{photoId}/replace', [InvitationEditorController::class, 'replacePhoto'], array_merge($customerGuard, [CsrfMiddleware::class]));
     $router->post('/editor/{id}/photos/{photoId}/delete', [InvitationEditorController::class, 'deletePhoto'], array_merge($customerGuard, [CsrfMiddleware::class]));
+
+    // Checkout & Pembayaran Manual (Pelanggan)
+    $router->get('/checkout/{id}', [CheckoutController::class, 'show'], $customerGuard);
+    $router->post('/checkout/{id}', [CheckoutController::class, 'store'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->get('/orders/{orderNumber}/pay', [CheckoutController::class, 'pay'], $customerGuard);
+    $router->post('/orders/{orderNumber}/proof', [CheckoutController::class, 'uploadProof'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->get('/payment-proofs/{id}', [CheckoutController::class, 'viewOwnProof'], $customerGuard);
 
     // Autentikasi Admin
     $router->get('/admin/login', [AdminAuthController::class, 'showLogin'], [AdminGuestMiddleware::class]);
@@ -134,6 +144,22 @@ return static function (Router $router): void {
     $router->post('/admin/music', [AdminPackageMusicController::class, 'storeMusic'], array_merge($adminGuard, [CsrfMiddleware::class]));
     $router->post('/admin/music/{id}/toggle', [AdminPackageMusicController::class, 'toggleMusic'], array_merge($adminGuard, [CsrfMiddleware::class]));
     $router->post('/admin/music/{id}/delete', [AdminPackageMusicController::class, 'deleteMusic'], array_merge($adminGuard, [CsrfMiddleware::class]));
+
+    // Admin Pesanan, Verifikasi Pembayaran, Transaksi, QRIS, & Voucher
+    $router->get('/admin/orders', [AdminPaymentController::class, 'orders'], $adminGuard);
+    $router->get('/admin/orders/{id}', [AdminPaymentController::class, 'showOrder'], $adminGuard);
+    $router->get('/admin/payment-proofs/{id}', [AdminPaymentController::class, 'viewProof'], $adminGuard);
+    $router->post('/admin/payments/{txId}/approve', [AdminPaymentController::class, 'approvePayment'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/payments/{txId}/reject', [AdminPaymentController::class, 'rejectPayment'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->get('/admin/transactions', [AdminPaymentController::class, 'transactions'], $adminGuard);
+    $router->get('/admin/qris', [AdminPaymentController::class, 'channels'], $adminGuard);
+    $router->post('/admin/qris', [AdminPaymentController::class, 'storeChannel'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/qris/{id}/toggle', [AdminPaymentController::class, 'toggleChannel'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/qris/{id}/delete', [AdminPaymentController::class, 'deleteChannel'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->get('/admin/vouchers', [AdminPaymentController::class, 'vouchers'], $adminGuard);
+    $router->post('/admin/vouchers', [AdminPaymentController::class, 'storeVoucher'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/vouchers/{id}/toggle', [AdminPaymentController::class, 'toggleVoucher'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/vouchers/{id}/delete', [AdminPaymentController::class, 'deleteVoucher'], array_merge($adminGuard, [CsrfMiddleware::class]));
 
     $router->setNotFoundHandler([ErrorController::class, 'notFound']);
 };

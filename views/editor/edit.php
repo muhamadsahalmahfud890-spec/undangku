@@ -39,6 +39,9 @@ $allowPhotos = !empty($features['photo_gallery_module']) && $maxPhotos > 0;
                 <?php endif; ?>
 
                 <button type="submit" form="editorMainForm" class="btn btn-primary btn-sm">Simpan Draft</button>
+                <?php if ($canChangePkg): ?>
+                    <a href="<?= e(url('/checkout/' . $invId)) ?>" class="btn btn-outline btn-sm">Checkout &rarr;</a>
+                <?php endif; ?>
             </div>
         </div>
 

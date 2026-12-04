@@ -2,7 +2,7 @@
 
 ## Status Proyek Terkini
 
-- **Tahap Terakhir yang Berhasil**: Tahap 5 — Editor Undangan dan Live Preview (`Selesai`)
+- **Tahap Terakhir yang Berhasil**: Tahap 6 — Checkout dan Pembayaran (`Selesai`)
 - **Tanggal Pembaruan**: 2026-12-04
 - **Lingkungan Terverifikasi**: Windows, XAMPP (PHP 8.2.12, Apache 2.4, MariaDB/MySQL 10.4.32), Git 2.49.0
 
@@ -23,38 +23,37 @@
 - Migrasi `007`, homepage, katalog template (cari nama, filter kategori abjad, urut terbaru/harga), detail template, demo interaktif read-only, pemilihan paket, favorit, serta panel admin CRUD template/preview/kategori/tag/paket/musik (commit `476f839`).
 
 ### Tahap 5 — Editor Undangan dan Live Preview (`Selesai`)
-1. **Skema & Model Editor (`008_add_editor_fields.sql`)**
-   - Menambahkan `invitations.package_id` (FK -> `packages`), `invitations.contact_info_json`, `invitations.translations_json`, serta `invitation_photos.file_size_bytes`.
-   - Memperbarui [`Models\Invitation`](models/Invitation.php) dan [`Models\InvitationPhoto`](models/InvitationPhoto.php).
-2. **Layanan Editor & Terjemahan Server-Side**
-   - [`Services\InvitationEditorService`](services/InvitationEditorService.php): resolusi fasilitas paket (kapasitas foto, musik, cerita cinta, multi-sesi, maps) serta validasi ketat upload foto (maks. 5 foto, maks. 2 MB/foto, total maks. 10 MB, format JPG/JPEG/PNG/WebP melalui ekstensi + `finfo` + `getimagesize()`).
-   - [`Services\TranslationService`](services/TranslationService.php): integrasi Google Cloud Translation API (ID → EN) di server + Mode Simulasi berlabel `[SIMULASI EN]` jika API key belum dikonfigurasi, tetap menyimpan konten asli Bahasa Indonesia dan memperbarui terjemahan saat hash sumber berubah.
-3. **Controller, UI Split-Screen, & JS Auto Save (`InvitationEditorController`, `views/editor/edit.php`, `assets/js/editor.js`)**
-   - Layout split-screen responsif: Form pengisian di sebelah kiri dan Live Preview di sebelah kanan dengan switcher Desktop / Mobile.
-   - Pengisian nama pasangan & orang tua, kutipan pembuka, informasi kontak, cerita pasangan, multiple event sessions (tanggal, waktu, zona waktu, lokasi, alamat, link Google Maps), pemilihan & preview musik (Play/Pause), serta upload/preview/ganti/hapus/atur urutan foto.
-   - Auto Save debounced (`POST /editor/{id}/autosave`) dengan indikator status penyimpanan (`Tersimpan`, `Menyimpan...`, `Gagal menyimpan`).
-   - Penggantian paket sebelum checkout (`POST /editor/{id}/package`): fasilitas yang tidak tersedia otomatis dinonaktifkan, sementara data fasilitas lama tetap tersimpan aman di database.
-   - Tanpa Undo/Redo, Version History, Reset Undangan, duplikasi konten, unduh PDF, maupun unduh foto ZIP.
-4. **Dokumentasi Modul Editor**
-   - Membuat [`docs/EDITOR_MODULE.md`](docs/EDITOR_MODULE.md).
+- Migrasi `008`, layout split-screen form & Live Preview (Desktop/Mobile), Auto Save debounced, multiple event sessions, validasi & upload foto (maks 5 foto, 2 MB/foto, total 10 MB), musik Play/Pause, ganti paket sebelum checkout + preservasi data lama, serta Google Cloud Translation API ID→EN server-side (+ mode simulasi) (commit `5b094a2`).
+
+### Tahap 6 — Checkout dan Pembayaran (`Selesai`)
+1. **Skema & Model Saluran Pembayaran (`009_create_payment_channels.sql`)**
+   - Menambahkan tabel `payment_channels` (`bank_transfer` & `qris`) beserta [`Models\PaymentChannel`](models/PaymentChannel.php) (total **38 tabel** pada skema).
+2. **Layanan Checkout, Voucher, Storage Privat, & Verifikasi Pembayaran**
+   - [`Services\VoucherService`](services/VoucherService.php): validasi voucher (diskon nominal tetap & persentase, batas penggunaan, masa berlaku, minimal transaksi, 1 voucher per pesanan).
+   - [`Services\CheckoutService`](services/CheckoutService.php): perhitungan total IDR, pembuatan pesanan dengan batas waktu **1x24 jam**, snapshot harga & fasilitas pada `order_items`, dan transaksi awal `payment_transactions` (tanpa notifikasi ke admin saat pesanan masuk).
+   - [`Services\StorageService`](services/StorageService.php): validasi bukti pembayaran (maks. 2 MB, JPG/JPEG/PNG/WebP via ekstensi + `finfo` + `getimagesize()`), penyimpanan privat di **Google Cloud Storage** atau **Adapter Lokal Development** (`storage/private/payment_proofs/`, berlabel belum production-ready).
+   - [`Services\PaymentVerificationService`](services/PaymentVerificationService.php): auto-expire pesanan melewati 1x24 jam (`expired` permanen tidak dapat diaktifkan kembali), persetujuan pembayaran yang memicu publikasi undangan (`status = 'published'`), penolakan pembayaran dengan alasan, serta pengiriman email & notifikasi dashboard kepada pelanggan.
+3. **Controller & Tampilan Pelanggan (`CheckoutController`, `CustomerDashboardController`)**
+   - Ringkasan pesanan & checkout (`/checkout/{id}`), halaman pembayaran + countdown 1x24 jam + instruksi transfer bank/QRIS + upload bukti (`/orders/{orderNumber}/pay`), proxy aman bukti pembayaran milik sendiri (`/payment-proofs/{id}`), dan riwayat transaksi + notifikasi (`/dashboard/transactions`).
+4. **Controller & Tampilan Admin (`AdminPaymentController`)**
+   - Manajemen pesanan & pemeriksaan bukti privat (`/admin/orders`, `/admin/orders/{id}`, `/admin/payment-proofs/{id}`), persetujuan & penolakan pembayaran, riwayat transaksi (`/admin/transactions`), pengelolaan QRIS & rekening bank (`/admin/qris`), serta pengelolaan voucher (`/admin/vouchers`).
 
 ---
 
 ## Fitur yang Belum Selesai (Tahap Berikutnya)
 
-- Alur pemesanan (checkout), snapshot pesanan, penerapan voucher, dan unggah bukti pembayaran (adapter Google Cloud Storage).
-- Verifikasi pembayaran oleh admin, notifikasi email Gmail SMTP transaksi, dan publikasi/aktivasi undangan (`/{slug}`).
-- RSVP, buku tamu, dan amplop digital pada halaman undangan publik.
-- Integrasi Google reCAPTCHA, blog publik, manajemen konten website, dan live chat CS.
+- Halaman undangan digital publik (`/{slug}`) beserta fitur RSVP, buku tamu, dan amplop digital.
+- Integrasi Google reCAPTCHA pada form publik (registrasi, login, lupa password, RSVP, buku tamu).
+- Blog publik & manajemen artikel/kategori blog admin, manajemen konten website, informasi kontak, serta live chat CS (beserta jadwal CS & hari libur).
 
 ---
 
 ## Error dan Solusi Selama Pengembangan
 
-- Tidak ada error blocker pada implementasi Tahap 5; seluruh 18 asersi E2E (draft, Auto Save, multi-sesi, terjemahan ID→EN, ganti paket + preservasi data, serta validasi & perlindungan upload foto) lulus.
+- Tidak ada error blocker pada Tahap 6; seluruh 31 asersi E2E (perhitungan total, voucher valid/tidak valid, upload bukti & keamanan proxy privat, batas waktu 1x24 jam expired permanen, persetujuan & publikasi undangan, penolakan & email/notifikasi pelanggan) lulus pada eksekusi pertama.
 
 ---
 
 ## Langkah Berikutnya
 
-- Menunggu instruksi untuk **Tahap 6** sesuai PRD (alur checkout pemesanan, voucher, unggah bukti pembayaran GCS, dan verifikasi pembayaran admin).
+- Menunggu instruksi untuk **Tahap 7** sesuai PRD (halaman undangan publik, RSVP, buku tamu, amplop digital, atau modul PRD berikutnya).

@@ -58,6 +58,11 @@ final class CustomerDashboardController
             ['uid' => $userId]
         )->fetchAll();
 
+        $notifications = Database::query(
+            'SELECT * FROM notifications WHERE user_id = :uid ORDER BY id DESC LIMIT 5',
+            ['uid' => $userId]
+        )->fetchAll();
+
         View::render('dashboard/index', [
             'pageTitle' => (current_lang() === 'en' ? 'Customer Dashboard' : 'Dashboard Pelanggan') . ' — ' . config('app.name', 'UndangKu'),
             'user' => $user,
@@ -67,6 +72,36 @@ final class CustomerDashboardController
                 'favorites' => $favCount,
             ],
             'recentOrders' => $recentOrders,
+            'notifications' => $notifications,
+        ]);
+    }
+
+    public function transactions(): void
+    {
+        $user = $this->requireCurrentUser();
+        $userId = (int) $user['id'];
+
+        $transactions = Database::query(
+            'SELECT pt.*, o.order_number, o.status AS order_status, o.expires_at,
+                    (SELECT pp.id FROM payment_proofs pp WHERE pp.payment_transaction_id = pt.id ORDER BY pp.id DESC LIMIT 1) AS latest_proof_id,
+                    (SELECT pp.verification_status FROM payment_proofs pp WHERE pp.payment_transaction_id = pt.id ORDER BY pp.id DESC LIMIT 1) AS proof_status
+             FROM payment_transactions pt
+             INNER JOIN orders o ON o.id = pt.order_id
+             WHERE pt.user_id = :uid
+             ORDER BY pt.id DESC',
+            ['uid' => $userId]
+        )->fetchAll();
+
+        $notifications = Database::query(
+            'SELECT * FROM notifications WHERE user_id = :uid ORDER BY id DESC LIMIT 10',
+            ['uid' => $userId]
+        )->fetchAll();
+
+        View::render('dashboard/transactions', [
+            'pageTitle' => (current_lang() === 'en' ? 'Transaction History' : 'Riwayat Transaksi') . ' — ' . config('app.name', 'UndangKu'),
+            'user' => $user,
+            'transactions' => $transactions,
+            'notifications' => $notifications,
         ]);
     }
 

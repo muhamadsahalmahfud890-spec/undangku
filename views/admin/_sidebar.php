@@ -13,6 +13,18 @@ $activeMenu = $activeMenu ?? 'dashboard';
         <a href="<?= e(url('/admin/dashboard')) ?>" class="<?= $activeMenu === 'dashboard' ? 'active' : '' ?>">
             Dashboard Admin
         </a>
+        <a href="<?= e(url('/admin/orders')) ?>" class="<?= $activeMenu === 'orders' ? 'active' : '' ?>">
+            Pesanan &amp; Pembayaran
+        </a>
+        <a href="<?= e(url('/admin/transactions')) ?>" class="<?= $activeMenu === 'transactions' ? 'active' : '' ?>">
+            Riwayat Transaksi
+        </a>
+        <a href="<?= e(url('/admin/qris')) ?>" class="<?= $activeMenu === 'qris' ? 'active' : '' ?>">
+            Kelola QRIS &amp; Bank
+        </a>
+        <a href="<?= e(url('/admin/vouchers')) ?>" class="<?= $activeMenu === 'vouchers' ? 'active' : '' ?>">
+            Kelola Voucher
+        </a>
         <a href="<?= e(url('/admin/templates')) ?>" class="<?= $activeMenu === 'templates' ? 'active' : '' ?>">
             Kelola Template
         </a>

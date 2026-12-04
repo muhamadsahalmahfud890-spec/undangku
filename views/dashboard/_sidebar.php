@@ -13,6 +13,9 @@ $activeMenu = $activeMenu ?? 'index';
         <a href="<?= e(url('/dashboard/orders')) ?>" class="<?= $activeMenu === 'orders' ? 'active' : '' ?>">
             <?= current_lang() === 'en' ? 'Order History' : 'Riwayat Pesanan' ?>
         </a>
+        <a href="<?= e(url('/dashboard/transactions')) ?>" class="<?= $activeMenu === 'transactions' ? 'active' : '' ?>">
+            <?= current_lang() === 'en' ? 'Transactions' : 'Riwayat Transaksi' ?>
+        </a>
         <a href="<?= e(url('/dashboard/invitations')) ?>" class="<?= $activeMenu === 'invitations' ? 'active' : '' ?>">
             <?= current_lang() === 'en' ? 'Invitations' : 'Daftar Undangan' ?>
         </a>

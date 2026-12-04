@@ -646,6 +646,20 @@ final class DummyDataSeeder
                 'ip' => '127.0.0.1',
             ]);
         }
+
+        $existsChannel = Database::query('SELECT id FROM payment_channels LIMIT 1')->fetch();
+        if (!$existsChannel) {
+            $pdo->prepare(
+                'INSERT INTO payment_channels (channel_type, name, account_number, account_holder_name, instructions, is_active, sort_order)
+                 VALUES (:type, :name, :acc, :holder, :inst, 1, 1)'
+            )->execute([
+                'type' => 'bank_transfer',
+                'name' => 'Bank Uji (Dummy)',
+                'acc' => '0000000000',
+                'holder' => 'Pemilik Rekening Uji (Dummy)',
+                'inst' => 'Data rekening dummy untuk pengujian lokal. Ganti melalui menu Kelola QRIS & Pembayaran Admin.',
+            ]);
+        }
     }
 
     private function findIdByColumn(PDO $pdo, string $table, string $column, string $value): ?int
