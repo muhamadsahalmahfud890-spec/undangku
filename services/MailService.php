@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Services;
 
 use Core\App;
+use Core\Database;
 use Core\Logger;
 use RuntimeException;
 
@@ -15,9 +16,18 @@ use RuntimeException;
  */
 final class MailService
 {
+    /** @var array<string, mixed> */
+    private array $configOverride;
+
+    /** @param array<string, mixed> $configOverride */
+    public function __construct(array $configOverride = [])
+    {
+        $this->configOverride = $configOverride;
+    }
+
     public function isSmtpConfigured(): bool
     {
-        $cfg = (array) config('services.mail', []);
+        $cfg = array_merge((array) config('services.mail', []), $this->configOverride);
         return trim((string) ($cfg['host'] ?? '')) !== ''
             && trim((string) ($cfg['username'] ?? '')) !== ''
             && trim((string) ($cfg['password'] ?? '')) !== ''
@@ -27,18 +37,30 @@ final class MailService
     /**
      * @return array{sent: bool, mode: 'smtp'|'simulation', error: ?string}
      */
-    public function send(string $toEmail, string $subject, string $htmlBody, string $textBody = ''): array
-    {
+    public function send(
+        string $toEmail,
+        string $subject,
+        string $htmlBody,
+        string $textBody = '',
+        string $templateType = 'general'
+    ): array {
         if ($textBody === '') {
             $textBody = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", $htmlBody)));
         }
 
+        if (stripos($htmlBody, '<!DOCTYPE') === false) {
+            $htmlBody = $this->renderTemplate($subject, $htmlBody);
+        }
+
         if (!$this->isSmtpConfigured()) {
-            return $this->simulate($toEmail, $subject, $textBody);
+            $res = $this->simulate($toEmail, $subject, $textBody);
+            $this->logDelivery($toEmail, $subject, $templateType, 'simulation', 'sent', null);
+            return $res;
         }
 
         try {
             $this->sendViaSmtp($toEmail, $subject, $htmlBody, $textBody);
+            $this->logDelivery($toEmail, $subject, $templateType, 'smtp', 'sent', null);
             return ['sent' => true, 'mode' => 'smtp', 'error' => null];
         } catch (\Throwable $e) {
             Logger::error('Pengiriman Gmail SMTP gagal', [
@@ -46,7 +68,62 @@ final class MailService
                 'subject' => $subject,
                 'message' => $e->getMessage(),
             ]);
+            $this->logDelivery($toEmail, $subject, $templateType, 'smtp', 'failed', $e->getMessage());
             return ['sent' => false, 'mode' => 'smtp', 'error' => $e->getMessage()];
+        }
+    }
+
+    public function renderTemplate(string $title, string $contentHtml, ?string $ctaText = null, ?string $ctaUrl = null): string
+    {
+        $appName = htmlspecialchars((string) config('app.name', 'UndangKu'), ENT_QUOTES, 'UTF-8');
+        $safeTitle = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
+        $ctaBlock = '';
+        if ($ctaText !== null && $ctaText !== '' && $ctaUrl !== null && $ctaUrl !== '') {
+            $safeCtaText = htmlspecialchars($ctaText, ENT_QUOTES, 'UTF-8');
+            $safeCtaUrl = htmlspecialchars($ctaUrl, ENT_QUOTES, 'UTF-8');
+            $ctaBlock = '<p style="margin:24px 0 8px;"><a href="' . $safeCtaUrl . '" style="display:inline-block;padding:12px 22px;background:#6d28d9;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">' . $safeCtaText . '</a></p>';
+        }
+
+        return '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' . $safeTitle . '</title></head>'
+            . '<body style="margin:0;padding:24px;background:#f5f3ff;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">'
+            . '<div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">'
+            . '<div style="background:#4c1d95;color:#ffffff;padding:20px 24px;">'
+            . '<strong style="font-size:18px;letter-spacing:0.3px;">' . $appName . '</strong>'
+            . '</div>'
+            . '<div style="padding:24px;line-height:1.6;font-size:15px;">'
+            . '<h2 style="margin:0 0 14px;font-size:18px;color:#111827;">' . $safeTitle . '</h2>'
+            . $contentHtml
+            . $ctaBlock
+            . '</div>'
+            . '<div style="padding:14px 24px;background:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">'
+            . 'Email ini dikirim otomatis oleh ' . $appName . '. Jangan bagikan kode OTP atau tautan keamanan kepada siapa pun.'
+            . '</div></div></body></html>';
+    }
+
+    private function logDelivery(
+        string $toEmail,
+        string $subject,
+        string $templateType,
+        string $mode,
+        string $status,
+        ?string $errorMessage
+    ): void {
+        try {
+            Database::query(
+                'INSERT INTO email_logs (recipient_email, subject, template_type, mode, status, error_message, sent_at, created_at)
+                 VALUES (:to_email, :subject, :tpl, :mode, :status, :err, :sent_at, NOW())',
+                [
+                    'to_email' => mb_substr($toEmail, 0, 191),
+                    'subject' => mb_substr($subject, 0, 255),
+                    'tpl' => mb_substr($templateType, 0, 80),
+                    'mode' => $mode,
+                    'status' => $status,
+                    'err' => $errorMessage,
+                    'sent_at' => $status === 'sent' ? date('Y-m-d H:i:s') : null,
+                ]
+            );
+        } catch (\Throwable) {
+            // Abaikan error logging DB agar proses utama tetap berjalan
         }
     }
 
@@ -89,7 +166,7 @@ final class MailService
 
     private function sendViaSmtp(string $toEmail, string $subject, string $htmlBody, string $textBody): void
     {
-        $cfg = (array) config('services.mail', []);
+        $cfg = array_merge((array) config('services.mail', []), $this->configOverride);
         $host = (string) ($cfg['host'] ?? 'smtp.gmail.com');
         $port = (int) ($cfg['port'] ?? 587);
         $username = (string) ($cfg['username'] ?? '');

@@ -40,6 +40,12 @@ $activeMenu = $activeMenu ?? 'dashboard';
         <a href="<?= e(url('/admin/reviews')) ?>" class="<?= $activeMenu === 'cms_reviews' ? 'active' : '' ?>">
             Moderasi Review
         </a>
+        <a href="<?= e(url('/admin/chat')) ?>" class="<?= $activeMenu === 'support_chat' ? 'active' : '' ?>">
+            Live Chat CS
+        </a>
+        <a href="<?= e(url('/admin/support')) ?>" class="<?= $activeMenu === 'support_settings' ? 'active' : '' ?>">
+            Jadwal CS, Libur &amp; WA
+        </a>
         <a href="<?= e(url('/admin/templates')) ?>" class="<?= $activeMenu === 'templates' ? 'active' : '' ?>">
             Kelola Template
         </a>

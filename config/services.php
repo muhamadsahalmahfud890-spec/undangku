@@ -35,4 +35,10 @@ return [
         'site_key' => (string) Env::get('RECAPTCHA_SITE_KEY', ''),
         'secret_key' => (string) Env::get('RECAPTCHA_SECRET_KEY', ''),
     ],
+    'pusher' => [
+        'app_id' => (string) Env::get('PUSHER_APP_ID', ''),
+        'key' => (string) Env::get('PUSHER_KEY', ''),
+        'secret' => (string) Env::get('PUSHER_SECRET', ''),
+        'cluster' => (string) Env::get('PUSHER_CLUSTER', 'ap1'),
+    ],
 ];

@@ -8,6 +8,7 @@ use Controllers\AdminDashboardController;
 use Controllers\AdminInvitationController;
 use Controllers\AdminPackageMusicController;
 use Controllers\AdminPaymentController;
+use Controllers\AdminSupportController;
 use Controllers\AdminTaxonomyController;
 use Controllers\AdminTemplateController;
 use Controllers\AuthController;
@@ -19,6 +20,7 @@ use Controllers\ErrorController;
 use Controllers\GoogleAuthController;
 use Controllers\HomeController;
 use Controllers\InvitationEditorController;
+use Controllers\LiveChatController;
 use Controllers\PublicInvitationController;
 use Controllers\RenewalController;
 use Core\Router;
@@ -212,6 +214,28 @@ return static function (Router $router): void {
     $router->post('/admin/blog/articles/{id}/delete', [AdminCmsController::class, 'deleteBlogArticle'], array_merge($adminGuard, [CsrfMiddleware::class]));
     $router->get('/admin/reviews', [AdminCmsController::class, 'reviews'], $adminGuard);
     $router->post('/admin/reviews/{id}/toggle', [AdminCmsController::class, 'toggleReviewPublish'], array_merge($adminGuard, [CsrfMiddleware::class]));
+
+    // Live Chat CS Publik/Pelanggan (SSE Real-Time + Riwayat 30 Hari)
+    $router->get('/chat/status', [LiveChatController::class, 'status']);
+    $router->get('/chat/conversations', [LiveChatController::class, 'conversations']);
+    $router->get('/chat/messages', [LiveChatController::class, 'messages']);
+    $router->get('/chat/stream', [LiveChatController::class, 'stream']);
+    $router->post('/chat/send', [LiveChatController::class, 'send'], [CsrfMiddleware::class]);
+    $router->post('/chat/close', [LiveChatController::class, 'close'], [CsrfMiddleware::class]);
+    $router->post('/chat/reopen', [LiveChatController::class, 'reopen'], [CsrfMiddleware::class]);
+
+    // Admin Live Chat CS, Jadwal Operasional, Hari Libur, WhatsApp & Log Email (tanpa penugasan & tanpa hapus)
+    $router->get('/admin/chat', [AdminSupportController::class, 'chatIndex'], $adminGuard);
+    $router->get('/admin/chat/conversations', [AdminSupportController::class, 'chatConversationsJson'], $adminGuard);
+    $router->get('/admin/chat/stream', [AdminSupportController::class, 'chatStream'], $adminGuard);
+    $router->get('/admin/chat/{id}/messages', [AdminSupportController::class, 'chatMessagesJson'], $adminGuard);
+    $router->post('/admin/chat/{id}/reply', [AdminSupportController::class, 'chatReply'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/chat/{id}/close', [AdminSupportController::class, 'chatClose'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->get('/admin/support', [AdminSupportController::class, 'supportIndex'], $adminGuard);
+    $router->post('/admin/support/schedules', [AdminSupportController::class, 'saveSchedules'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/support/holidays', [AdminSupportController::class, 'storeHoliday'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/support/holidays/{id}/delete', [AdminSupportController::class, 'deleteHoliday'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/support/whatsapp', [AdminSupportController::class, 'saveWhatsapp'], array_merge($adminGuard, [CsrfMiddleware::class]));
 
     // Undangan Publik Berdasarkan Slug Unik (Ditempatkan terakhir sebelum 404)
     $router->get('/{slug}', [PublicInvitationController::class, 'show']);

@@ -15,10 +15,12 @@ final class LiveChatConversation extends BaseModel
         'user_id',
         'guest_name',
         'guest_email',
+        'guest_token_hash',
         'assigned_admin_id',
         'subject',
         'status',
         'last_message_at',
         'closed_at',
+        'reopened_at',
     ];
 }

@@ -2,7 +2,7 @@
 
 ## Status Proyek Terkini
 
-- **Tahap Terakhir yang Berhasil**: Tahap 8 — CMS dan Pengelolaan Konten (`Selesai`)
+- **Tahap Terakhir yang Berhasil**: Tahap 9 — Customer Service dan Notifikasi (`Selesai`)
 - **Tanggal Pembaruan**: 2026-12-06
 - **Lingkungan Terverifikasi**: Windows, XAMPP (PHP 8.2.12, Apache 2.4, MariaDB/MySQL 10.4.32), Git 2.49.0
 
@@ -56,12 +56,25 @@
 5. **Review Pelanggan & Moderasi (`CustomerDashboardController`, `AdminCmsController`)**
    - Hanya pelanggan dengan pesanan berstatus `paid` yang dapat mengirim ulasan & rating (`1`–`5`) melalui `/dashboard/reviews`; admin menyetujui/menyembunyikan ulasan lewat `/admin/reviews`, dan hanya ulasan yang disetujui (`is_published = 1`) yang tampil di `/reviews`.
 
+### Tahap 9 — Customer Service dan Notifikasi (`Selesai`)
+1. **Skema & Jadwal Default (`012_add_stage9_support_and_email_logs.sql`)**
+   - Menambahkan `live_chat_conversations.guest_token_hash`, `live_chat_conversations.reopened_at`, `invitations.reminder_7d_sent_at`, `invitations.reminder_3d_sent_at`, tabel `email_logs`, serta seed jadwal default CS (Senin–Sabtu `08:00–20:00 WIB`, Minggu Offline).
+2. **Live Chat Real-Time (`LiveChatService`, `LiveChatController`, `AdminSupportController`, `assets/js/live-chat.js`)**
+   - Transport real-time menggunakan **Server-Sent Events (SSE)** (`/chat/stream`, `/admin/chat/stream`) tanpa refresh halaman dan kompatibel dengan XAMPP/Shared Hosting, plus adapter opsional **Pusher Channels** melalui `.env` (`docs/LIVE_CHAT_INTEGRATION.md`).
+   - Pelanggan melihat riwayat 30 hari, status `Menunggu Balasan` (`waiting_admin`), dapat mengakhiri percakapan hanya setelah admin membalas, dan membuka kembali percakapan dengan riwayat yang sama.
+   - Semua admin melihat semua percakapan (`/admin/chat`), mencari berdasarkan nama/isi pesan, memfilter status & tanggal, membalas, dan menutup percakapan — tanpa penugasan, tanpa penghapusan percakapan, tanpa chatbot AI, dan tanpa rating.
+3. **Jadwal Layanan, Hari Libur, & WhatsApp Global (`SupportScheduleService`, `/admin/support`)**
+   - Live Chat otomatis tutup di luar jam operasional, pada hari Minggu (`Minggu Offline`), dan pada hari libur nasional/khusus (`holidays`).
+   - Tombol WhatsApp mengambang tersedia di semua halaman dengan nomor & pesan otomatis yang dapat diubah admin.
+4. **Email & Notification Service (`MailService`, `NotificationService`, `database/send_reminders.php`)**
+   - Template email HTML profesional via Gmail SMTP (+ mode simulasi) dengan pencatatan status pengiriman & kegagalan SMTP ke `email_logs`.
+   - Pengingat masa aktif 7 hari dan 3 hari (email + notifikasi dashboard) tanpa duplikasi, melengkapi notifikasi verifikasi, reset password, OTP, serta persetujuan/penolakan & status pembayaran awal.
+
 ---
 
 ## Fitur yang Belum Selesai (Tahap Berikutnya)
 
-- Live chat CS beserta jadwal operasional CS (`customer_service_schedules`) dan hari libur (`holidays`).
-- Pengujian dan finalisasi kesiapan rilis / deployment akhir.
+- Pengujian akhir lintas modul, optimasi keamanan/performa produksi, dan persiapan deployment.
 
 ---
 
@@ -75,4 +88,4 @@
 
 ## Langkah Berikutnya
 
-- Menunggu instruksi untuk **Tahap 9** sesuai PRD (Live Chat CS, jadwal operasional CS, hari libur, serta notifikasi/finalisasi).
+- Menunggu instruksi untuk **Tahap 10** (pengujian akhir dan persiapan deployment) sesuai PRD.

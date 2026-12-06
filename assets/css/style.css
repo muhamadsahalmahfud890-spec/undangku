@@ -1176,3 +1176,171 @@ main {
     color: var(--text);
     text-decoration: underline;
 }
+
+
+/* --- Tahap 9: Floating WhatsApp, Live Chat Widget & Admin Support --- */
+.support-floating-dock {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 950;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-end;
+}
+.wa-float-btn,
+.lc-float-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.65rem 1rem;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+.wa-float-btn {
+    background: #16a34a;
+    color: #ffffff;
+}
+.lc-float-btn {
+    background: #4c1d95;
+    color: #ffffff;
+}
+.lc-widget {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 6.25rem;
+    width: min(360px, calc(100vw - 2rem));
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    z-index: 960;
+    overflow: hidden;
+}
+.lc-widget-head {
+    background: #4c1d95;
+    color: #ffffff;
+    padding: 0.75rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+.lc-status-sub {
+    font-size: 0.75rem;
+    opacity: 0.9;
+}
+.lc-min-btn {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.lc-widget-body {
+    padding: 0.75rem;
+}
+.lc-history-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+.lc-conv-select {
+    flex: 1;
+    font-size: 0.82rem;
+    padding: 0.3rem 0.45rem;
+}
+.lc-messages {
+    height: 230px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem;
+    background: #faf8ff;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.lc-msg {
+    max-width: 85%;
+    padding: 0.45rem 0.65rem;
+    border-radius: 8px;
+    font-size: 0.86rem;
+}
+.lc-msg-user {
+    align-self: flex-end;
+    background: #ede9fe;
+    color: #1f2937;
+}
+.lc-msg-admin {
+    align-self: flex-start;
+    background: #ffffff;
+    border: 1px solid var(--border);
+}
+.lc-msg-meta {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-bottom: 0.15rem;
+}
+.lc-offline-box {
+    margin-top: 0.6rem;
+    padding: 0.65rem;
+    background: #fef3c7;
+    border-radius: 8px;
+    font-size: 0.84rem;
+}
+.lc-form {
+    margin-top: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+.lc-guest-fields,
+.lc-input-row,
+.lc-actions-row {
+    display: flex;
+    gap: 0.4rem;
+}
+.lc-guest-fields input,
+.lc-input-row input {
+    flex: 1;
+    min-width: 0;
+}
+.admin-chat-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 1rem;
+}
+.chat-conv-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: 460px;
+    overflow-y: auto;
+}
+.chat-conv-item {
+    display: block;
+    padding: 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+}
+.chat-conv-item.active {
+    border-color: #6d28d9;
+    background: #f5f3ff;
+}
+@media (max-width: 900px) {
+    .admin-chat-grid {
+        grid-template-columns: 1fr;
+    }
+}

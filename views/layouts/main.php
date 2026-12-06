@@ -118,6 +118,72 @@ unset($_SESSION['_dev_mail_preview']);
         </div>
     </footer>
 
+    <?php
+    $supportSvc = new \Services\SupportScheduleService();
+    $waSupport = $supportSvc->getWhatsappConfig(current_lang());
+    $csStatus = $supportSvc->getStatus();
+    $reqUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+    $isAdminArea = str_contains($reqUri, '/admin');
+    ?>
+    <div class="support-floating-dock" aria-label="Layanan Pelanggan">
+        <a href="<?= e($waSupport['url']) ?>" target="_blank" rel="noopener noreferrer" class="wa-float-btn" title="Chat WhatsApp">
+            WhatsApp CS
+        </a>
+        <?php if (!$isAdminArea): ?>
+            <button type="button" id="lcToggleBtn" class="lc-float-btn" data-online="<?= $csStatus['is_online'] ? '1' : '0' ?>">
+                Live Chat (<?= e(current_lang() === 'en' ? $csStatus['status_label_en'] : $csStatus['status_label_id']) ?>)
+            </button>
+        <?php endif; ?>
+    </div>
+
+    <?php if (!$isAdminArea): ?>
+        <section id="lcWidget" class="lc-widget" hidden aria-label="Live Chat Customer Service"
+                 data-base-url="<?= e(url('/')) ?>"
+                 data-csrf="<?= e(\Core\Csrf::token()) ?>"
+                 data-logged-in="<?= !empty($_SESSION['auth_user_id']) ? '1' : '0' ?>"
+                 data-lang="<?= e(current_lang()) ?>">
+            <header class="lc-widget-head">
+                <div>
+                    <strong><?= current_lang() === 'en' ? 'Customer Service Live Chat' : 'Live Chat Customer Service' ?></strong>
+                    <div id="lcStatusText" class="lc-status-sub">
+                        <?= e(current_lang() === 'en' ? $csStatus['detail_en'] : $csStatus['detail_id']) ?>
+                    </div>
+                </div>
+                <button type="button" id="lcMinimizeBtn" class="lc-min-btn" aria-label="Tutup">&times;</button>
+            </header>
+            <div class="lc-widget-body">
+                <div class="lc-history-bar">
+                    <label for="lcConvSelect" style="font-size:0.78rem;">Riwayat 30 Hari:</label>
+                    <select id="lcConvSelect" class="lc-conv-select">
+                        <option value="0">+ Percakapan Baru</option>
+                    </select>
+                </div>
+                <div id="lcMessages" class="lc-messages"></div>
+                <div id="lcOfflineNotice" class="lc-offline-box" <?= $csStatus['is_online'] ? 'hidden' : '' ?>>
+                    <p id="lcOfflineText"><?= e(current_lang() === 'en' ? $csStatus['detail_en'] : $csStatus['detail_id']) ?></p>
+                    <a href="<?= e($waSupport['url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Hubungi via WhatsApp</a>
+                </div>
+                <form id="lcForm" class="lc-form" <?= !$csStatus['is_online'] ? 'hidden' : '' ?>>
+                    <?php if (empty($_SESSION['auth_user_id'])): ?>
+                        <div class="lc-guest-fields" id="lcGuestFields">
+                            <input type="text" id="lcGuestName" placeholder="Nama Anda" maxlength="100">
+                            <input type="email" id="lcGuestEmail" placeholder="Email (opsional)" maxlength="150">
+                        </div>
+                    <?php endif; ?>
+                    <div class="lc-input-row">
+                        <input type="text" id="lcMessageInput" placeholder="Tulis pesan..." maxlength="2000" required>
+                        <button type="submit" class="btn btn-primary btn-sm">Kirim</button>
+                    </div>
+                    <div class="lc-actions-row">
+                        <button type="button" id="lcEndBtn" class="btn btn-outline btn-sm" hidden>Akhiri Percakapan</button>
+                        <button type="button" id="lcReopenBtn" class="btn btn-outline btn-sm" hidden>Buka Kembali</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+        <script src="<?= e(asset_url('js/live-chat.js')) ?>" defer></script>
+    <?php endif; ?>
+
     <script src="<?= e(asset_url('js/app.js')) ?>" defer></script>
 </body>
 </html>

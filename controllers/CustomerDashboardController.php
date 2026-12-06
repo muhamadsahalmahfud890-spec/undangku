@@ -34,6 +34,17 @@ final class CustomerDashboardController
         $user = $this->requireCurrentUser();
         $userId = (int) $user['id'];
 
+        $reminderFlag = dirname(__DIR__) . '/storage/last_reminder_check.txt';
+        $lastRun = is_file($reminderFlag) ? (int) @file_get_contents($reminderFlag) : 0;
+        if (time() - $lastRun >= 900) {
+            @file_put_contents($reminderFlag, (string) time());
+            try {
+                (new \Services\NotificationService())->sendExpiryReminders();
+            } catch (\Throwable) {
+                // Jangan blokir dashboard jika pengingat gagal
+            }
+        }
+
         $orderCount = (int) (Database::query(
             'SELECT COUNT(*) FROM orders WHERE user_id = :uid AND deleted_at IS NULL',
             ['uid' => $userId]
