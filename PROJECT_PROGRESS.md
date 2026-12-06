@@ -2,8 +2,8 @@
 
 ## Status Proyek Terkini
 
-- **Tahap Terakhir yang Berhasil**: Tahap 7 — Undangan Publik dan Fitur Tamu (`Selesai`)
-- **Tanggal Pembaruan**: 2026-12-04
+- **Tahap Terakhir yang Berhasil**: Tahap 8 — CMS dan Pengelolaan Konten (`Selesai`)
+- **Tanggal Pembaruan**: 2026-12-06
 - **Lingkungan Terverifikasi**: Windows, XAMPP (PHP 8.2.12, Apache 2.4, MariaDB/MySQL 10.4.32), Git 2.49.0
 
 ---
@@ -42,14 +42,26 @@
    - Pelanggan dapat mengajukan perpanjangan masa aktif (`/invitations/{id}/renew`), memantau status perpanjangan di dashboard, dan setelah disetujui admin URL yang sama aktif kembali (durasi ditambahkan setelah periode lama jika belum expired, atau mulai saat persetujuan jika sudah expired; tanpa notifikasi khusus).
    - Soft delete oleh pelanggan langsung menonaktifkan URL publik dan menyimpan data selama 30 hari (`purge_after`); admin dapat memulihkan atau menghapus permanen setelah melewati masa retensi (`/admin/invitations/deleted`).
 
+### Tahap 8 — CMS dan Pengelolaan Konten (`Selesai`)
+1. **Skema & Model (`011_add_cms_seo_banners_and_how_to_order.sql`)**
+   - Menambahkan kolom SEO (`seo_title_id`, `seo_title_en`, `meta_description_id`, `meta_description_en`) pada `blog_articles`, serta tabel `announcement_banners` dan `how_to_order_steps`, lengkap dengan `Models\AnnouncementBanner` dan `Models\HowToOrderStep`.
+2. **Halaman CMS Bilingual, FAQ Statis, Contact Us, & How to Order (`CmsPublicController`, `AdminCmsController`)**
+   - Admin mengelola halaman bilingual (`ID`/`EN`) untuk **About Us** (`/about`), **Terms & Conditions** (`/terms`), **Privacy Policy** (`/privacy`), daftar informasi kontak (`/contact`), serta langkah **How to Order** (`/how-to-order`) dengan upload gambar dan urutan langkah.
+   - **FAQ** (`/faq`) dibuat statis oleh developer dan tidak dikelola admin.
+   - Form **Contact Us** mewajibkan nama, WhatsApp, email valid, pesan, serta verifikasi Google reCAPTCHA (+ mode simulasi non-produksi), hanya mengirim email ke admin aktif (tanpa email konfirmasi ke pengunjung), dan menampilkan notifikasi sukses.
+3. **Banner Pengumuman Terjadwal (`AnnouncementBanner`, `views/layouts/main.php`, `/admin/banners`)**
+   - Admin mengatur judul & isi bilingual (`ID`/`EN`) beserta rentang tanggal (`starts_at`–`ends_at`). Banner tampil otomatis selama periode aktif, tidak dapat ditutup pengunjung, tidak mengirim email pengumuman, dan hilang otomatis setelah melewati `ends_at`.
+4. **Blog, Kategori, & SEO (`AdminCmsController`, `CmsPublicController`)**
+   - Manajemen kategori & artikel blog bilingual (`ID`/`EN`) dengan upload cover, status `draft`/`published`, pencarian judul (`/blog?q=...`), filter kategori (`/blog?category=...`), serta `seo_title`, `meta_description`, dan `slug` URL. Tanpa fitur komentar dan tanpa newsletter.
+5. **Review Pelanggan & Moderasi (`CustomerDashboardController`, `AdminCmsController`)**
+   - Hanya pelanggan dengan pesanan berstatus `paid` yang dapat mengirim ulasan & rating (`1`–`5`) melalui `/dashboard/reviews`; admin menyetujui/menyembunyikan ulasan lewat `/admin/reviews`, dan hanya ulasan yang disetujui (`is_published = 1`) yang tampil di `/reviews`.
+
 ---
 
 ## Fitur yang Belum Selesai (Tahap Berikutnya)
 
-- Blog publik & manajemen artikel/kategori blog admin.
-- Manajemen konten website (`website_contents`) dan informasi kontak (`contact_information`).
 - Live chat CS beserta jadwal operasional CS (`customer_service_schedules`) dan hari libur (`holidays`).
-- Review/testimoni pelanggan & moderasi admin.
+- Pengujian dan finalisasi kesiapan rilis / deployment akhir.
 
 ---
 
@@ -63,4 +75,4 @@
 
 ## Langkah Berikutnya
 
-- Menunggu instruksi untuk **Tahap 8** sesuai PRD (blog, manajemen konten website, informasi kontak, live chat CS, jadwal CS & hari libur, atau review pelanggan).
+- Menunggu instruksi untuk **Tahap 9** sesuai PRD (Live Chat CS, jadwal operasional CS, hari libur, serta notifikasi/finalisasi).

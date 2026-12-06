@@ -28,6 +28,18 @@ $activeMenu = $activeMenu ?? 'dashboard';
         <a href="<?= e(url('/admin/invitations/deleted')) ?>" class="<?= $activeMenu === 'deleted_inv' ? 'active' : '' ?>">
             Retensi Undangan (30H)
         </a>
+        <a href="<?= e(url('/admin/cms')) ?>" class="<?= $activeMenu === 'cms_pages' ? 'active' : '' ?>">
+            Kelola Konten CMS
+        </a>
+        <a href="<?= e(url('/admin/banners')) ?>" class="<?= $activeMenu === 'cms_banners' ? 'active' : '' ?>">
+            Banner Pengumuman
+        </a>
+        <a href="<?= e(url('/admin/blog')) ?>" class="<?= $activeMenu === 'cms_blog' ? 'active' : '' ?>">
+            Kelola Blog &amp; SEO
+        </a>
+        <a href="<?= e(url('/admin/reviews')) ?>" class="<?= $activeMenu === 'cms_reviews' ? 'active' : '' ?>">
+            Moderasi Review
+        </a>
         <a href="<?= e(url('/admin/templates')) ?>" class="<?= $activeMenu === 'templates' ? 'active' : '' ?>">
             Kelola Template
         </a>

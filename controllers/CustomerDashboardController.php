@@ -9,6 +9,8 @@ use Core\Flash;
 use Core\Translator;
 use Core\View;
 use Models\Favorite;
+use Models\Order;
+use Models\Review;
 use Models\User;
 use Services\AuditService;
 
@@ -271,6 +273,80 @@ final class CustomerDashboardController
         $this->audit->log('user', $userId, 'password_changed', 'users', $userId);
         Flash::set('success', current_lang() === 'en' ? 'Password updated successfully.' : 'Password berhasil diubah.');
         redirect('/dashboard/profile');
+    }
+
+    public function reviews(): void
+    {
+        $user = $this->requireCurrentUser();
+        $userId = (int) $user['id'];
+
+        $paidOrders = Database::query(
+            "SELECT o.id, o.order_number, o.template_id, t.name_id AS template_name_id
+             FROM orders o
+             LEFT JOIN templates t ON t.id = o.template_id
+             WHERE o.user_id = :uid AND o.status = 'paid' AND o.deleted_at IS NULL
+             ORDER BY o.id DESC",
+            ['uid' => $userId]
+        )->fetchAll();
+
+        $myReviews = Database::query(
+            'SELECT r.*, o.order_number, t.name_id AS template_name_id
+             FROM reviews r
+             LEFT JOIN orders o ON o.id = r.order_id
+             LEFT JOIN templates t ON t.id = r.template_id
+             WHERE r.user_id = :uid AND r.deleted_at IS NULL
+             ORDER BY r.id DESC',
+            ['uid' => $userId]
+        )->fetchAll();
+
+        View::render('dashboard/reviews', [
+            'pageTitle' => (current_lang() === 'en' ? 'My Reviews' : 'Ulasan Saya') . ' — ' . config('app.name', 'UndangKu'),
+            'user' => $user,
+            'paidOrders' => $paidOrders,
+            'myReviews' => $myReviews,
+        ]);
+    }
+
+    public function storeReview(): void
+    {
+        $user = $this->requireCurrentUser();
+        $userId = (int) $user['id'];
+
+        $orderId = (int) ($_POST['order_id'] ?? 0);
+        $rating = (int) ($_POST['rating'] ?? 5);
+        $comment = trim((string) ($_POST['comment'] ?? ''));
+
+        $order = (new Order())->find($orderId);
+        if ($order === null || (int) $order['user_id'] !== $userId || ($order['status'] ?? '') !== 'paid') {
+            Flash::set('error', 'Hanya pelanggan dengan pesanan berbayar yang dapat memberikan review.');
+            redirect('/dashboard/reviews');
+        }
+
+        if ($rating < 1 || $rating > 5 || $comment === '') {
+            Flash::set('error', 'Rating (1-5) dan komentar wajib diisi.');
+            redirect('/dashboard/reviews');
+        }
+
+        $dup = Database::query(
+            'SELECT id FROM reviews WHERE user_id = :uid AND order_id = :oid AND deleted_at IS NULL LIMIT 1',
+            ['uid' => $userId, 'oid' => $orderId]
+        )->fetch();
+        if (is_array($dup)) {
+            Flash::set('error', 'Anda sudah memberikan review untuk pesanan ini.');
+            redirect('/dashboard/reviews');
+        }
+
+        (new Review())->create([
+            'user_id' => $userId,
+            'template_id' => $order['template_id'],
+            'order_id' => $orderId,
+            'rating' => $rating,
+            'comment' => $comment,
+            'is_published' => 0,
+        ]);
+
+        Flash::set('success', 'Review Anda dikirim dan menunggu persetujuan admin untuk tampil publik.');
+        redirect('/dashboard/reviews');
     }
 
     /**

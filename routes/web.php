@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Controllers\AdminAuthController;
+use Controllers\AdminCmsController;
 use Controllers\AdminDashboardController;
 use Controllers\AdminInvitationController;
 use Controllers\AdminPackageMusicController;
@@ -12,6 +13,7 @@ use Controllers\AdminTemplateController;
 use Controllers\AuthController;
 use Controllers\CatalogController;
 use Controllers\CheckoutController;
+use Controllers\CmsPublicController;
 use Controllers\CustomerDashboardController;
 use Controllers\ErrorController;
 use Controllers\GoogleAuthController;
@@ -43,6 +45,18 @@ return static function (Router $router): void {
     $router->get('/templates/{slug}/demo', [CatalogController::class, 'demo']);
     $router->get('/packages', [CatalogController::class, 'packages']);
     $router->post('/favorites/{id}/toggle', [CatalogController::class, 'toggleFavorite'], [AuthMiddleware::class, AuthorizeCustomerMiddleware::class, CsrfMiddleware::class]);
+
+    // Halaman CMS Publik, Blog, FAQ, Contact Us, & Review
+    $router->get('/about', [CmsPublicController::class, 'about']);
+    $router->get('/faq', [CmsPublicController::class, 'faq']);
+    $router->get('/terms', [CmsPublicController::class, 'terms']);
+    $router->get('/privacy', [CmsPublicController::class, 'privacy']);
+    $router->get('/how-to-order', [CmsPublicController::class, 'howToOrder']);
+    $router->get('/contact', [CmsPublicController::class, 'contact']);
+    $router->post('/contact', [CmsPublicController::class, 'sendContact'], [CsrfMiddleware::class]);
+    $router->get('/blog', [CmsPublicController::class, 'blog']);
+    $router->get('/blog/{slug}', [CmsPublicController::class, 'blogDetail']);
+    $router->get('/reviews', [CmsPublicController::class, 'reviews']);
 
     // Autentikasi Pelanggan
     $router->get('/register', [AuthController::class, 'showRegister'], [GuestMiddleware::class]);
@@ -79,6 +93,8 @@ return static function (Router $router): void {
     $router->get('/dashboard/profile', [CustomerDashboardController::class, 'profile'], $customerGuard);
     $router->post('/dashboard/profile', [CustomerDashboardController::class, 'updateProfile'], array_merge($customerGuard, [CsrfMiddleware::class]));
     $router->post('/dashboard/profile/password', [CustomerDashboardController::class, 'updatePassword'], array_merge($customerGuard, [CsrfMiddleware::class]));
+    $router->get('/dashboard/reviews', [CustomerDashboardController::class, 'reviews'], $customerGuard);
+    $router->post('/dashboard/reviews', [CustomerDashboardController::class, 'storeReview'], array_merge($customerGuard, [CsrfMiddleware::class]));
 
     // Editor Undangan & Live Preview (Pelanggan Terverifikasi)
     $router->post('/editor/create', [InvitationEditorController::class, 'createFromTemplate'], array_merge($customerGuard, [CsrfMiddleware::class]));
@@ -176,6 +192,26 @@ return static function (Router $router): void {
     $router->get('/admin/invitations/deleted', [AdminInvitationController::class, 'deletedList'], $adminGuard);
     $router->post('/admin/invitations/{id}/restore', [AdminInvitationController::class, 'restore'], array_merge($adminGuard, [CsrfMiddleware::class]));
     $router->post('/admin/invitations/purge-expired', [AdminInvitationController::class, 'purgeExpired'], array_merge($adminGuard, [CsrfMiddleware::class]));
+
+    // Admin CMS, Banner Pengumuman, Blog & SEO, serta Moderasi Review
+    $router->get('/admin/cms', [AdminCmsController::class, 'pages'], $adminGuard);
+    $router->post('/admin/cms/pages', [AdminCmsController::class, 'savePageContent'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/cms/contacts', [AdminCmsController::class, 'storeContact'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/cms/contacts/{id}/delete', [AdminCmsController::class, 'deleteContact'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/cms/steps', [AdminCmsController::class, 'storeStep'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/cms/steps/{id}/delete', [AdminCmsController::class, 'deleteStep'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->get('/admin/banners', [AdminCmsController::class, 'banners'], $adminGuard);
+    $router->post('/admin/banners', [AdminCmsController::class, 'storeBanner'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/banners/{id}/toggle', [AdminCmsController::class, 'toggleBanner'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/banners/{id}/delete', [AdminCmsController::class, 'deleteBanner'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->get('/admin/blog', [AdminCmsController::class, 'blog'], $adminGuard);
+    $router->post('/admin/blog/categories', [AdminCmsController::class, 'storeBlogCategory'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/blog/categories/{id}/delete', [AdminCmsController::class, 'deleteBlogCategory'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/blog/articles', [AdminCmsController::class, 'storeBlogArticle'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/blog/articles/{id}/toggle', [AdminCmsController::class, 'toggleBlogStatus'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->post('/admin/blog/articles/{id}/delete', [AdminCmsController::class, 'deleteBlogArticle'], array_merge($adminGuard, [CsrfMiddleware::class]));
+    $router->get('/admin/reviews', [AdminCmsController::class, 'reviews'], $adminGuard);
+    $router->post('/admin/reviews/{id}/toggle', [AdminCmsController::class, 'toggleReviewPublish'], array_merge($adminGuard, [CsrfMiddleware::class]));
 
     // Undangan Publik Berdasarkan Slug Unik (Ditempatkan terakhir sebelum 404)
     $router->get('/{slug}', [PublicInvitationController::class, 'show']);

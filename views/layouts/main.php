@@ -1,6 +1,8 @@
 <?php
 use Core\Flash;
+use Models\AnnouncementBanner;
 $flashGroups = Flash::pullAll();
+$activeBanner = (new AnnouncementBanner())->findCurrentActive();
 $devMail = (
     (bool) config('app.debug', false)
     && (string) config('app.env', 'production') !== 'production'
@@ -21,6 +23,14 @@ unset($_SESSION['_dev_mail_preview']);
     <link rel="stylesheet" href="<?= e(asset_url('css/style.css')) ?>">
 </head>
 <body>
+    <?php if ($activeBanner !== null): ?>
+        <div class="announcement-bar" role="region" aria-label="Pengumuman">
+            <div class="container">
+                <strong><?= e(current_lang() === 'en' ? $activeBanner['title_en'] : $activeBanner['title_id']) ?>:</strong>
+                <span><?= e(current_lang() === 'en' ? $activeBanner['content_en'] : $activeBanner['content_id']) ?></span>
+            </div>
+        </div>
+    <?php endif; ?>
     <header class="site-header">
         <div class="container header-inner">
             <a href="<?= e(url('/')) ?>" class="brand">
@@ -35,8 +45,10 @@ unset($_SESSION['_dev_mail_preview']);
             <div id="navWrap" class="nav-wrap">
                 <nav class="nav-links" aria-label="Navigasi utama">
                     <a href="<?= e(url('/')) ?>"><?= e(t('nav.home')) ?></a>
-                    <a href="<?= e(url('/templates')) ?>"><?= current_lang() === 'en' ? 'Templates' : 'Katalog Template' ?></a>
+                    <a href="<?= e(url('/templates')) ?>"><?= current_lang() === 'en' ? 'Templates' : 'Katalog' ?></a>
                     <a href="<?= e(url('/packages')) ?>"><?= current_lang() === 'en' ? 'Packages' : 'Paket' ?></a>
+                    <a href="<?= e(url('/blog')) ?>">Blog</a>
+                    <a href="<?= e(url('/how-to-order')) ?>"><?= current_lang() === 'en' ? 'How to Order' : 'Cara Pesan' ?></a>
                     <?php if (is_admin_logged_in()): ?>
                         <a href="<?= e(url('/admin/dashboard')) ?>"><?= current_lang() === 'en' ? 'Admin Panel' : 'Panel Admin' ?></a>
                     <?php elseif (is_customer_logged_in()): ?>
@@ -93,7 +105,16 @@ unset($_SESSION['_dev_mail_preview']);
 
     <footer class="site-footer">
         <div class="container">
-            &copy; <?= date('Y') ?> <?= e(t('footer.copyright')) ?>
+            <div class="footer-links">
+                <a href="<?= e(url('/about')) ?>"><?= current_lang() === 'en' ? 'About Us' : 'Tentang Kami' ?></a>
+                <a href="<?= e(url('/how-to-order')) ?>"><?= current_lang() === 'en' ? 'How to Order' : 'Cara Pesan' ?></a>
+                <a href="<?= e(url('/reviews')) ?>"><?= current_lang() === 'en' ? 'Reviews' : 'Ulasan' ?></a>
+                <a href="<?= e(url('/faq')) ?>">FAQ</a>
+                <a href="<?= e(url('/contact')) ?>"><?= current_lang() === 'en' ? 'Contact Us' : 'Hubungi Kami' ?></a>
+                <a href="<?= e(url('/terms')) ?>"><?= current_lang() === 'en' ? 'Terms' : 'Syarat & Ketentuan' ?></a>
+                <a href="<?= e(url('/privacy')) ?>"><?= current_lang() === 'en' ? 'Privacy Policy' : 'Privasi' ?></a>
+            </div>
+            <div>&copy; <?= date('Y') ?> <?= e(t('footer.copyright')) ?></div>
         </div>
     </footer>
 

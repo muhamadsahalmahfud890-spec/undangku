@@ -1153,3 +1153,26 @@ main {
         position: static;
     }
 }
+
+/* Announcement Banner & Footer Links */
+.announcement-bar {
+    background: #1c1917;
+    color: #faf8f5;
+    padding: 0.55rem 0;
+    font-size: 0.86rem;
+    text-align: center;
+}
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.15rem;
+    margin-bottom: 0.65rem;
+    font-size: 0.86rem;
+}
+
+.footer-links a:hover {
+    color: var(--text);
+    text-decoration: underline;
+}

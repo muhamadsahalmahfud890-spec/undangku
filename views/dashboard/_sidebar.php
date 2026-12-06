@@ -22,6 +22,9 @@ $activeMenu = $activeMenu ?? 'index';
         <a href="<?= e(url('/dashboard/favorites')) ?>" class="<?= $activeMenu === 'favorites' ? 'active' : '' ?>">
             <?= current_lang() === 'en' ? 'Favorite Templates' : 'Template Favorit' ?>
         </a>
+        <a href="<?= e(url('/dashboard/reviews')) ?>" class="<?= $activeMenu === 'reviews' ? 'active' : '' ?>">
+            <?= current_lang() === 'en' ? 'My Reviews' : 'Ulasan Saya' ?>
+        </a>
         <a href="<?= e(url('/dashboard/profile')) ?>" class="<?= $activeMenu === 'profile' ? 'active' : '' ?>">
             <?= current_lang() === 'en' ? 'Profile Settings' : 'Pengaturan Profil' ?>
         </a>
