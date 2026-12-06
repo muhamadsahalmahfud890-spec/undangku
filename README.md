@@ -1,6 +1,6 @@
 # UndangKu — Platform Pemesanan Undangan Pernikahan Digital
 
-Platform website pemesanan undangan pernikahan digital yang dibangun secara bertahap menggunakan **PHP Native**, **MySQL (PDO)**, **HTML5**, **CSS3**, dan **JavaScript** untuk lingkungan **XAMPP** dan **Shared Hosting**.
+Platform website pemesanan undangan pernikahan digital yang dibangun secara bertahap menggunakan **PHP Native (8.2+)**, **MySQL (PDO)**, **HTML5**, **CSS3**, dan **JavaScript** untuk lingkungan **XAMPP** dan **Shared Hosting**.
 
 ---
 
@@ -8,76 +8,63 @@ Platform website pemesanan undangan pernikahan digital yang dibangun secara bert
 
 ```text
 undangku/
-├── assets/          # CSS, JavaScript, dan gambar publik
-├── config/          # Konfigurasi aplikasi, database, layanan eksternal, dan bahasa
-├── controllers/     # Controller HTTP
-├── core/            # Fondasi inti (App, Env, Database, Router, View, Logger, ErrorHandler, Translator)
-├── database/        # Skrip inisialisasi dan migrasi database
-├── logs/            # Log aplikasi (dilindungi .htaccess)
-├── models/          # Model data (disiapkan untuk tahap fitur bisnis)
+├── assets/          # CSS, JavaScript (termasuk editor & live chat SSE), dan gambar publik
+├── config/          # Konfigurasi aplikasi, database, layanan eksternal, dan bahasa (ID/EN)
+├── controllers/     # Controller HTTP (Publik, Auth, Dashboard, Editor, Checkout, CMS, Admin, Support)
+├── core/            # Fondasi inti (App, Env, Database, Router, View, Csrf, Logger, ErrorHandler, Translator)
+├── database/        # schema.sql, migrasi 001–012, migrate.php, create_admin.php, send_reminders.php
+├── docs/            # Dokumentasi Deployment, Live Chat & Integrasi, Panduan Admin & Pelanggan
+├── logs/            # Log aplikasi & simulasi email (dilindungi .htaccess)
+├── middleware/      # Auth, Guest, AdminAuth, AuthorizeCustomer, AuthorizeAdmin, CsrfMiddleware
+├── models/          # 35+ Model PDO berbasis Core\BaseModel
 ├── public/          # Front controller (index.php) dan .htaccess
 ├── routes/          # Definisi route web
-├── storage/         # Cache dan file sesi (dilindungi .htaccess)
-├── uploads/         # Direktori unggahan pengguna (eksekusi PHP diblokir)
-├── views/           # Template tampilan HTML/PHP (layouts, home, errors)
-├── .env.example     # Template konfigurasi environment
-├── .htaccess        # Aturan Apache root dan proteksi folder internal
-└── PROJECT_PROGRESS.md
+├── services/        # Layanan bisnis (Checkout, PaymentVerification, Rsvp, LiveChat, Mail, Notification, dll)
+├── storage/         # Cache, sesi, dan bukti bayar privat dev (dilindungi .htaccess)
+├── uploads/         # Unggahan gambar pengguna (eksekusi PHP diblokir)
+├── views/           # Template HTML/PHP modular (publik, dashboard, editor, undangan publik, admin)
+├── .env.example             # Template konfigurasi development
+├── .env.production.example  # Template konfigurasi production
+├── .htaccess                # Proteksi folder internal, header keamanan, dan rewrite ke public/
+└── PROJECT_PROGRESS.md      # Catatan checkpoint seluruh tahap pengembangan
 ```
 
 ---
 
 ## Prasyarat
 
-- **XAMPP** (Apache 2.4 + PHP 8.2+ dengan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `curl`, `fileinfo`, `json`).
-- **MySQL / MariaDB** dan **phpMyAdmin**.
-- Modul Apache `mod_rewrite` aktif dan `AllowOverride All` pada direktori `htdocs`.
+- **PHP 8.2+** dengan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `curl`, `fileinfo`, `json`, `gd`.
+- **MySQL 8.0+ / MariaDB 10.4+** (`utf8mb4` dan `InnoDB`).
+- **Apache 2.4** dengan `mod_rewrite` dan `mod_headers` aktif (`AllowOverride All`).
 
 ---
 
-## Panduan Instalasi Awal (XAMPP)
+## Instalasi Development (XAMPP)
 
-1. **Letakkan proyek di direktori XAMPP**
-   Pastikan folder proyek berada di:
-   `d:\xampp\htdocs\undangku`
-
-2. **Siapkan file environment**
-   Salin `.env.example` menjadi `.env`:
+1. Letakkan proyek di `d:\xampp\htdocs\undangku`.
+2. Salin `.env.example` menjadi `.env` dan sesuaikan `DB_HOST`, `DB_NAME=undangku_db`, `DB_USER=root`, `DB_PASS`.
+3. Jalankan Apache (`80`) dan MySQL (`3306`) dari XAMPP Control Panel.
+4. Impor `database/schema.sql` ke MySQL (`undangku_db`), lalu jalankan:
    ```powershell
-   Copy-Item .env.example .env
+   php database/migrate.php
    ```
-   Sesuaikan konfigurasi lokal di `.env`:
-   - `APP_URL=http://localhost/undangku`
-   - `DB_HOST=127.0.0.1`
-   - `DB_PORT=3306`
-   - `DB_NAME=undangku_db`
-   - `DB_USER=root`
-   - `DB_PASS=` (sesuai password MySQL lokal Anda)
-
-   > **Catatan Keamanan:** Jangan pernah mengunggah `.env` ke repositori Git atau menaruh kredensial layanan eksternal langsung di dalam kode sumber.
-
-3. **Jalankan Apache dan MySQL melalui XAMPP Control Panel**
-   Pastikan layanan **Apache** (port `80`) dan **MySQL** (port `3306`) dalam status aktif.
-
-4. **Buat database di MySQL / phpMyAdmin**
-   Buka `http://localhost/phpmyadmin` lalu impor file `database/init.sql`, atau jalankan lewat CLI MySQL:
-   ```powershell
-   d:\xampp\mysql\bin\mysql.exe -u root < database\init.sql
-   ```
-
-5. **Akses aplikasi melalui browser**
+5. Akses aplikasi:
    - Homepage: `http://localhost/undangku/`
-   - Endpoint cek kesehatan JSON: `http://localhost/undangku/health`
-   - Uji halaman 404: `http://localhost/undangku/halaman-tidak-ditemukan`
-   - Ganti bahasa: `http://localhost/undangku/lang/id` atau `http://localhost/undangku/lang/en`
+   - Health check JSON: `http://localhost/undangku/health`
+   - Login Admin: `http://localhost/undangku/admin/login`
 
 ---
 
-## Konfigurasi Layanan Eksternal (Untuk Tahap Berikutnya)
+## Dokumentasi Lengkap
 
-Variabel berikut disiapkan di `.env.example` dan `config/services.php` (dibiarkan kosong pada Tahap 1):
-- **Gmail SMTP**: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`
-- **Google Sign-In**: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
-- **Google Cloud Translation API**: `GOOGLE_TRANSLATE_API_KEY`, `GOOGLE_CLOUD_PROJECT_ID`
-- **Google Cloud Storage**: `GCS_BUCKET`, `GCS_KEY_FILE_PATH`
-- **Google reCAPTCHA**: `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY`
+- **Deployment, Domain/SSL, Backup & Restore, dan Kredensial Production**: [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)
+- **Live Chat Real-Time (SSE & Pusher), Gmail SMTP & Cron**: [docs/LIVE_CHAT_INTEGRATION.md](docs/LIVE_CHAT_INTEGRATION.md)
+- **Panduan Penggunaan Admin**: [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md)
+- **Panduan Penggunaan Pelanggan**: [docs/CUSTOMER_GUIDE.md](docs/CUSTOMER_GUIDE.md)
+
+---
+
+## Keamanan
+
+- Jangan pernah mengunggah `.env`, kunci JSON Google Cloud, atau file backup `.sql` ke Git.
+- Semua input dilindungi **CSRF Token**, prepared statement **PDO**, sanitasi output (`e()`), progressive rate limiting (`auth_rate_limits`), validasi file upload (MIME/ekstensi/ukuran/`getimagesize`), serta aturan `.htaccess` yang memblokir akses langsung ke `.env`, `core/`, `config/`, `logs/`, `storage/`, dan `database/`.

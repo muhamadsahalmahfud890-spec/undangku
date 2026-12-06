@@ -12,6 +12,9 @@ storage/cache/*
 !storage/cache/.gitkeep
 storage/sessions/*
 !storage/sessions/.gitkeep
+storage/last_reminder_check.txt
+storage/backups/*
+!storage/backups/.gitkeep
 
 # User Uploads
 uploads/*

@@ -2,7 +2,7 @@
 
 ## Status Proyek Terkini
 
-- **Tahap Terakhir yang Berhasil**: Tahap 9 — Customer Service dan Notifikasi (`Selesai`)
+- **Tahap Terakhir yang Berhasil**: Tahap 10 — Integrasi, Pengujian, dan Deployment (`Selesai — Siap Staging / Menunggu Kredensial .env Production`)
 - **Tanggal Pembaruan**: 2026-12-06
 - **Lingkungan Terverifikasi**: Windows, XAMPP (PHP 8.2.12, Apache 2.4, MariaDB/MySQL 10.4.32), Git 2.49.0
 
@@ -70,22 +70,29 @@
    - Template email HTML profesional via Gmail SMTP (+ mode simulasi) dengan pencatatan status pengiriman & kegagalan SMTP ke `email_logs`.
    - Pengingat masa aktif 7 hari dan 3 hari (email + notifikasi dashboard) tanpa duplikasi, melengkapi notifikasi verifikasi, reset password, OTP, serta persetujuan/penolakan & status pembayaran awal.
 
+### Tahap 10 — Integrasi, Pengujian, dan Deployment (`Selesai`)
+1. **Konfigurasi Production & CLI Admin**
+   - Menambahkan [.env.production.example](.env.production.example) dan memperbarui [.gitignore](.gitignore) agar file backup & runtime tidak masuk Git.
+   - Menambahkan [database/create_admin.php](database/create_admin.php) untuk pembuatan admin pertama di server production.
+2. **Dokumentasi Lengkap**
+   - [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md): instalasi Shared Hosting, `.env` production, SQL production, Gmail SMTP, Google OAuth, Google Cloud Translation, Google Cloud Storage, Google reCAPTCHA, domain & SSL, cron job, backup & restore, serta pembuatan admin pertama.
+   - [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md), [docs/CUSTOMER_GUIDE.md](docs/CUSTOMER_GUIDE.md), dan [README.md](README.md) final.
+3. **Pengujian Menyeluruh (Stage 10 Suite)**
+   - **Database & Backup/Restore**: `schema.sql` (`41` tabel), migrasi `001`–`012` idempoten, integritas referensial (`0` orphan), serta uji backup `mysqldump` dan restore ke database `undangku_restore_test` (`RESTORED_TABLES=41`).
+   - **Security, Integration, Regression & Functional**: 33/33 asersi lulus (`ALL_STAGE10_E2E_PASSED Assertions=33`), mencakup blokir HTTP ke `.env`/`core/`/`logs/`/`database/`, security headers, proteksi CSRF, kontrol akses customer/admin, penolakan file PHP berkedok `.jpg`, seluruh halaman publik, pergantian bahasa `ID`/`EN`, alur penuh order–checkout–approve–publik–soft delete–restore, serta CLI `create_admin.php` & `send_reminders.php`.
+
 ---
 
-## Fitur yang Belum Selesai (Tahap Berikutnya)
+## Checklist Kesiapan Produksi
 
-- Pengujian akhir lintas modul, optimasi keamanan/performa produksi, dan persiapan deployment.
-
----
-
-## Error dan Solusi Selama Pengembangan
-
-1. **Foreign key constraint saat teardown `test_stage7_e2e.php` & batas OTP per jam**
-   - *Masalah*: `DELETE FROM users` gagal di skrip uji karena `fk_orders_user (RESTRICT)`, dan pengujian berulang dalam 1 jam menyentuh batas `MAX_RESENDS_PER_HOUR = 5` pada `otp_tokens`.
-   - *Solusi*: Membersihkan `orders` milik user uji terlebih dahulu pada blok `finally` serta membersihkan `otp_tokens` admin uji sebelum eksekusi skrip tes; seluruh 18 asersi E2E lulus bersih (`exit code 0`).
+- [x] Seluruh modul Tahap 1–9 terintegrasi dan lulus pengujian E2E & regresi.
+- [x] Struktur database (`41` tabel), migrasi `001`–`012`, dan prosedur backup/restore terverifikasi.
+- [x] Proteksi keamanan `.htaccess`, CSRF, rate limiting, upload validation, dan session security aktif.
+- [x] Dokumentasi deployment, admin, dan pelanggan tersedia lengkap.
+- [ ] **Konfigurasi Kredensial Eksternal Production (`.env` Server)**: `MAIL_*` (Gmail SMTP), `GOOGLE_*` (OAuth & Translation), `GCS_*` (Private Bucket), `RECAPTCHA_*`, dan `PUSHER_*` (opsional) masih kosong di lingkungan dev lokal dan wajib diisi pada `.env` server production sebelum go-live.
 
 ---
 
 ## Langkah Berikutnya
 
-- Menunggu instruksi untuk **Tahap 10** (pengujian akhir dan persiapan deployment) sesuai PRD.
+- Deploy ke server Shared Hosting / VPS mengikuti [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md), isi seluruh kredensial layanan eksternal pada `.env` production, buat admin pertama dengan `php database/create_admin.php`, lalu lakukan smoke test akhir di domain HTTPS aktif.
